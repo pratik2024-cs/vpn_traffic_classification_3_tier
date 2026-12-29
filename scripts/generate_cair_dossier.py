@@ -10,7 +10,6 @@ Compiles the complete technical defense dossier for the Senior Scientist at CAIR
 - Comprehensive Outside PCAP Validation Suite (4 PCAPs: youtube_eth0, vpn_facebook_chat1a, ty_captured_eng, vpn_youtube_A)
 - Physical Tap Point Analysis (Outer Wire Encapsulation vs Inner Virtual Interface Decryption)
 - 1D Class Activation Mapping (CAM) Explainability Plots
-- Senior Scientist Oral Defense Guide (5-Min Pitch, 10 Tough Questions & Bulletproof Answers, DRDO Deployment Blueprint)
 """
 
 import sys
@@ -525,9 +524,9 @@ def build_cair_dossier():
         "• results/external_eval/: Detailed JSON reports, extracted flow TSVs, and 1D-CAM explanation PNGs for all outside PCAPs."
     )
 
-    out_file = ROOT_DIR / "results" / "CAIR_DRDO_VPN_Classification_Technical_Dossier.docx"
+    out_file = ROOT_DIR / "results" / "Technical_Dossier.docx"
     doc.save(str(out_file))
-    print(f"\n[+] Master CAIR DRDO Technical Dossier successfully compiled and saved to:\n    {out_file}")
+    print(f"\n[+] successfully compiled and saved to:\n    {out_file}")
     return out_file
 
 
