@@ -1,390 +1,271 @@
-# VPN-Encrypted Network Traffic Classification Using a Time-Series Approach
+# Privacy-Preserving Tiered VPN Traffic Classification & Application Identification
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
-[![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
-[![TShark](https://img.shields.io/badge/Wireshark-TShark-007acc.svg)](https://www.wireshark.org/)
-[![License: Academic / Research](https://img.shields.io/badge/License-Research-green.svg)]()
+[![PyTorch](https://img.shields.io/badge/PyTorch-InceptionTime%20%2B%20SE--Attention-ee4c2c.svg)](https://pytorch.org/)
+[![TShark + dpkt](https://img.shields.io/badge/Packet%20Ingestion-TShark%20%2B%20dpkt-007acc.svg)](https://www.wireshark.org/)
+[![Tests](https://img.shields.io/badge/Suite-11%2F11%20Passing-2ea44f.svg)](tests/test_tiered_pipeline_suite.py)
+[![Explainability](https://img.shields.io/badge/XAI-1D--CAM%20%2B%20SmolLM2--135M-orange.svg)]()
 
+A privacy-preserving, **three-tier encrypted network traffic analysis framework** engineered at **CAIR, DRDO**. It detects VPN tunneling (`VPN` vs. `Non-VPN`) and identifies the underlying application (`17` Zenodo apps / `23` unified Zenodo+ISCX classes) without decrypting traffic payloads, pairing calibrated deep time-series predictions with **1D Class Activation Mapping (`1D-CAM`)** and local CPU **natural-language telemetry reports (`SmolLM2-135M-Instruct`)**.
 
-> **Reference Paper:**  
-> J. Kotak, I. Yankelev, I. Bibi, Y. Elovici, and A. Shabtai,  
-> *"VPN-Encrypted Network Traffic Classification Using a Time-Series Approach"*,  
-> **IEEE Transactions on Network and Service Management (TNSM)**, Vol. 22, No. 2, pp. 2225–2242, 2025.  
-> **Dataset Ground Truth:** Zenodo Record [13301379](https://zenodo.org/records/13301379) & UNB ISCX VPN-nonVPN Dataset.
+> **Reference Research Baseline:**  
+> J. Kotak, I. Yankelev, I. Bibi, Y. Elovici, and A. Shabtai, *"VPN-Encrypted Network Traffic Classification Using a Time-Series Approach"*, **IEEE Transactions on Network and Service Management (TNSM)**, Vol. 22, No. 2, pp. 2225–2242, 2025.  
+> **Datasets:** Zenodo Record [13301379](https://zenodo.org/records/13301379) (`105` multi-country PCAPs) & UNB ISCX VPN-nonVPN 2016 (`11` deduplicated chronological captures).
 
 ---
 
 ## Table of Contents
-1. [Executive Summary & Motivation](#1-executive-summary--motivation)
-2. [Key Capabilities & Innovations](#2-key-capabilities--innovations)
-3. [Mathematical Formulation: Table III Features](#3-mathematical-formulation-table-iii-features)
-4. [Deep Neural Network Architecture: InceptionTime](#4-deep-neural-network-architecture-inceptiontime)
-5. [Benchmark Datasets & Performance Results](#5-benchmark-datasets--performance-results)
-   - [A. Zenodo Author Benchmark (105 PCAPs, Cross-Country)](#a-zenodo-author-benchmark-105-pcaps-cross-country)
-   - [B. UNB ISCX VPN-nonVPN Benchmark](#b-unb-iscx-vpn-nonvpn-benchmark)
-6. [Explainable AI: 1D Class Activation Mapping (CAM)](#6-explainable-ai-1d-class-activation-mapping-cam)
-7. [Repository Structure](#7-repository-structure)
-8. [Installation & Prerequisites](#8-installation--prerequisites)
-9. [Step-by-Step Execution Guide](#9-step-by-step-execution-guide)
-   - [Step 1: Run Unit Tests](#step-1-run-unit-tests)
-   - [Step 2: Train & Evaluate Master Paper Pipeline](#step-2-train--evaluate-master-paper-pipeline)
-   - [Step 3: Train & Evaluate ISCX VPN-nonVPN Pipeline](#step-3-train--evaluate-iscx-vpn-nonvpn-pipeline)
-   - [Step 4: Evaluate Outside / Arbitrary PCAP Files](#step-4-evaluate-outside--arbitrary-pcap-files)
-   - [Step 5: Generate Formal CAIR Technical Dossier (Word Report)](#step-5-generate-formal-cair-technical-dossier-word-report)
-10. [Scientific Integrity & Validation Standards](#10-scientific-integrity--validation-standards)
+
+1. [Architecture Overview (Three-Tier Framework)](#1-architecture-overview-three-tier-framework)
+2. [End-to-End PCAP Processing Flow](#2-end-to-end-pcap-processing-flow)
+3. [43-Channel Table III Time-Series & Speed-Invariant Features](#3-43-channel-table-iii-time-series--speed-invariant-features)
+4. [Verified Zero-Leakage Benchmarks](#4-verified-zero-leakage-benchmarks)
+5. [Repository Structure](#5-repository-structure)
+6. [Prerequisites & Installation](#6-prerequisites--installation)
+7. [Quickstart Usage](#7-quickstart-usage)
+8. [Training, Ablation & Report Generation Scripts](#8-training-ablation--report-generation-scripts)
+9. [Validation Standards & Known Limitations](#9-validation-standards--known-limitations)
 
 ---
 
-## 1. Executive Summary & Motivation
+## 1. Architecture Overview (Three-Tier Framework)
 
-The widespread adoption of Virtual Private Network (VPN) tunneling protocols (OpenVPN, WireGuard, IPsec) and cryptographic encapsulation has rendered classical **Deep Packet Inspection (DPI)** obsolete:
+Instead of relying solely on brittle port blacklists, noisy heuristic thresholds, or leaky sliding-window splits, `TieredClassifier` (`src/pipeline/tiered_classifier.py`) enforces strict separation of responsibilities:
 
-1. **Payload Randomization:** Payloads are ciphertext indistinguishable from random noise.
-2. **Session Multiplexing:** Multiple distinct application streams are interleaved into a single outer tunnel between client and VPN gateway.
-3. **Transport Masking:** Port numbers, DNS queries, and TLS Server Name Indication (SNI) headers are hidden inside the encrypted tunnel.
-4. **Padding & MTU Clamping:** Packet sizes are constrained to uniform MTU limits, masking packet size variances.
-
-### The Core Hypothesis
-While payload bytes and header metadata are concealed, the **temporal dynamics of packet exchanges**—specifically the directional inter-arrival time rhythm, incoming/outgoing size ratios, and cumulative volume growth—form a distinctive behavioral "heartbeat" that survives cryptographic encapsulation.
-
-This repository provides a clean-room, zero-code-reuse reproduction and extension of the IEEE TNSM 2025 paper by Kotak et al. It reconstructs multi-channel time-series matrices of shape $(43, 60)$ representing 60 seconds of traffic and classifies them with an **InceptionTime** 1D convolutional neural network, paired with **1D Class Activation Mapping (CAM)** for forensic explainability.
-
----
-
-## 2. Key Capabilities & Innovations
-
-- **Table III Strict Feature Fidelity:** Implements all 43 statistical features across time delta ratios, directional packet size distributions, and cumulative directional volumes in 1-second bins.
-- **Capture-Disjoint Zero-Leakage Evaluation:** Prevents data leakage by training on captures from Canada and England and evaluating on completely unseen network traffic from Japan.
-- **Dual Pipeline Support:**
-  - **Zenodo Benchmark (105 PCAPs):** 16 fine-grained applications, 4 functional categories, and VPN vs. Non-VPN classification.
-  - **ISCX VPN-nonVPN Benchmark:** Separate flow extraction and feature generation for binary VPN detection (95.26% accuracy) and in-tunnel application detection (99.65% accuracy).
-- **1D Class Activation Mapping (CAM):** Generates publication-grade temporal heatmaps showing exactly which seconds and packet bursts drove the model's classification.
-- **External PCAP Evaluation CLI:** Ingests any arbitrary, outside `.pcap` or `.pcapng` file, slices it into 60-second sliding windows, predicts whether it is VPN or Non-VPN, detects the application, and produces an explainability plot.
-- **Automated CAIR DRDO Technical Dossier Generation:** Scripted generation of an exhaustive Microsoft Word technical dossier (`.docx`) with embedded confusion matrices, metric tables, and architecture diagrams.
-
----
-
-## 3. Mathematical Formulation: Table III Features
-
-Packets are grouped into consecutive 1-second intervals ($t = 1, 2, \dots, m$ where $m = 60\text{ seconds}$).  
-Each packet $i$ has timestamp $t_i$, byte size $s_i$, and direction $d_i \in \{+1 \text{ (Outgoing/Client-to-Server)}, -1 \text{ (Incoming/Server-to-Client)}\}$.
-
-Consecutive ratios are computed with numerical stability constant $\epsilon = 10^{-6}$:
-$$r_i = \frac{x_i}{x_{i+1} + \epsilon}$$
-
-| Index | Series | Sub-Series | Feature Name | Mathematical Definition |
-| :---: | :--- | :--- | :--- | :--- |
-| **1** | Time Delta | Total Packets | `mu_dt_all` | $\mu(r_{\Delta t})$: Mean delta ratio between consecutive packets |
-| **2** | Time Delta | Total Packets | `std_dt_all` | $\sigma(r_{\Delta t})$: Standard deviation of delta ratio between consecutive packets |
-| **3** | Time Delta | Outgoing | `mu_dt_out` | $\mu(r_{\Delta t}^{\text{out}})$: Mean outgoing delta ratio |
-| **4** | Time Delta | Outgoing | `std_dt_out` | $\sigma(r_{\Delta t}^{\text{out}})$: Standard deviation of outgoing delta ratio |
-| **5** | Time Delta | Incoming | `mu_dt_in` | $\mu(r_{\Delta t}^{\text{in}})$: Mean incoming delta ratio |
-| **6** | Time Delta | Incoming | `std_dt_in` | $\sigma(r_{\Delta t}^{\text{in}})$: Standard deviation of incoming delta ratio |
-| **7** | Time Delta | 2D Statistics | `mag_dt` | $\sqrt{\mu(r_{\Delta t}^{\text{in}})^2 + \mu(r_{\Delta t}^{\text{out}})^2}$ (Vector Magnitude) |
-| **8** | Time Delta | 2D Statistics | `radius_dt` | $\sqrt{\sigma(r_{\Delta t}^{\text{in}})^2 + \sigma(r_{\Delta t}^{\text{out}})^2}$ (Vector Radius) |
-| **9** | Time Delta | 2D Statistics | `cov_dt` | $\text{Cov}(r_{\Delta t}^{\text{in}}, r_{\Delta t}^{\text{out}})$ (Directional Covariance) |
-| **10** | Time Delta | 2D Statistics | `corr_dt` | $\frac{\text{Cov}(r_{\Delta t}^{\text{in}}, r_{\Delta t}^{\text{out}})}{\sigma_{\text{in}} \cdot \sigma_{\text{out}} + \epsilon}$ (Correlation Coefficient) |
-| **11** | Packet Sizes | Total Packets | `mu_sz_all` | $\mu(r_{\text{size}})$: Mean packet size ratio |
-| **12** | Packet Sizes | Total Packets | `std_sz_all` | $\sigma(r_{\text{size}})$: Standard deviation of packet size ratio |
-| **13** | Packet Sizes | Outgoing | `mu_sz_out` | $\mu(r_{\text{size}}^{\text{out}})$: Mean outgoing size ratio |
-| **14** | Packet Sizes | Outgoing | `std_sz_out` | $\sigma(r_{\text{size}}^{\text{out}})$: Standard deviation of outgoing size ratio |
-| **15–20** | Packet Sizes | Outgoing Bins | `fw_250` ... `fw_1500` | Packet count histograms in size intervals: $[0, 250], [250, 500], \dots, [1250, 1500]$ |
-| **21** | Packet Sizes | Incoming | `mu_sz_in` | $\mu(r_{\text{size}}^{\text{in}})$: Mean incoming size ratio |
-| **22** | Packet Sizes | Incoming | `std_sz_in` | $\sigma(r_{\text{size}}^{\text{in}})$: Standard deviation of incoming size ratio |
-| **23–28** | Packet Sizes | Incoming Bins | `bw_250` ... `bw_1500` | Packet count histograms in size intervals: $[0, 250], [250, 500], \dots, [1250, 1500]$ |
-| **29** | Packet Sizes | 2D Statistics | `mag_sz` | $\sqrt{\mu(r_{\text{size}}^{\text{in}})^2 + \mu(r_{\text{size}}^{\text{out}})^2}$ |
-| **30** | Packet Sizes | 2D Statistics | `radius_sz` | $\sqrt{\sigma(r_{\text{size}}^{\text{in}})^2 + \sigma(r_{\text{size}}^{\text{out}})^2}$ |
-| **31** | Packet Sizes | 2D Statistics | `cov_sz` | $\text{Cov}(r_{\text{size}}^{\text{in}}, r_{\text{size}}^{\text{out}})$ |
-| **32** | Packet Sizes | 2D Statistics | `corr_sz` | $\frac{\text{Cov}(r_{\text{size}}^{\text{in}}, r_{\text{size}}^{\text{out}})}{\sigma_{\text{in}} \cdot \sigma_{\text{out}} + \epsilon}$ |
-| **33** | Accumulated | Total Packets | `mu_cum_all` | $\mu(r_{c\text{-size}})$: Mean of accumulated size ratios |
-| **34** | Accumulated | Total Packets | `std_cum_all` | $\sigma(r_{c\text{-size}})$: Standard deviation of accumulated size ratios |
-| **35** | Accumulated | Outgoing | `mu_cum_out` | $\mu(r_{c\text{-size}}^{\text{out}})$: Mean of accumulated outgoing size ratios |
-| **36** | Accumulated | Outgoing | `std_cum_out` | $\sigma(r_{c\text{-size}}^{\text{out}})$: Standard deviation of accumulated outgoing size ratios |
-| **37** | Accumulated | Incoming | `mu_cum_in` | $\mu(r_{c\text{-size}}^{\text{in}})$: Mean of accumulated incoming size ratios |
-| **38** | Accumulated | Incoming | `std_cum_in` | $\sigma(r_{c\text{-size}}^{\text{in}})$: Standard deviation of accumulated incoming size ratios |
-| **39** | Accumulated | 2D Statistics | `mag_cum` | $\sqrt{\mu(r_{c\text{-size}}^{\text{in}})^2 + \mu(r_{c\text{-size}}^{\text{out}})^2}$ |
-| **40** | Accumulated | 2D Statistics | `radius_cum` | $\sqrt{\sigma(r_{c\text{-size}}^{\text{in}})^2 + \sigma(r_{c\text{-size}}^{\text{out}})^2}$ |
-| **41** | Accumulated | 2D Statistics | `cov_cum` | $\text{Cov}(r_{c\text{-size}}^{\text{in}}, r_{c\text{-size}}^{\text{out}})$ |
-| **42** | Accumulated | 2D Statistics | `corr_cum` | $\frac{\text{Cov}(r_{c\text{-size}}^{\text{in}}, r_{c\text{-size}}^{\text{out}})}{\sigma_{\text{in}} \cdot \sigma_{\text{out}} + \epsilon}$ |
-| **43** | Additional | Window Volume | `total_frame_len` | Total byte volume ($\sum s_i$) across the 1-second interval |
-
-> **Note on Features 44–47:** Features 44–47 in Kotak et al. Table III measure unique IP/port socket counts. Because VPN encapsulation collapses all traffic into a single outer socket $(IP_{\text{client}}, \text{Port}_{\text{client}}) \leftrightarrow (IP_{\text{vpn}}, \text{Port}_{\text{vpn}})$, those features are constants ($1.0$) and are excluded to avoid spurious zero-variance channels.
-
----
-
-## 4. Deep Neural Network Architecture: InceptionTime
-
-The classifier operates on 2D input tensors of shape $(B, 43, 60)$ representing $43$ time-series channels over $60$ temporal steps.
-
-```
-Input Tensor: (Batch, 43 channels, 60 time steps)
-  │
-  ├──► Inception Block 1 (3 Inception Modules + Residual Connection)
-  │      ├── Bottleneck 1D Conv (1x1, in_channels -> 32 filters)
-  │      ├── Parallel 1D Convolutions:
-  │      │     ├── Kernel Size = 9   (32 filters)  <- Captures fine-grained packet bursts
-  │      │     ├── Kernel Size = 19  (32 filters)  <- Captures medium-term flow trends
-  │      │     └── Kernel Size = 39  (32 filters)  <- Captures long-range periodic buffering
-  │      ├── Max-Pooling Branch (kernel=3, stride=1, padding=1) + 1x1 Conv (32 filters)
-  │      ├── Depth Concatenation (32 * 4 = 128 channels)
-  │      ├── Batch Normalization + ReLU
-  │      └── Shortcut: 1x1 Conv + Additive Residual
-  │
-  ├──► Inception Block 2 (3 Inception Modules + Residual Connection)
-  │      └── [Identical multi-scale feature transformation -> 128 channels]
-  │
-  ├──► Global Average Pooling (GAP) across time dimension (60 -> 1)
-  │      └── Shape: (Batch, 128)
-  │
-  ├──► Dropout (p = 0.2)
-  │
-  └──► Linear Classification Layer (128 -> Num_Classes)
+```mermaid
+flowchart TD
+    PCAP["Input Capture (.pcap / .pcapng)"] --> S1["Stage 1: Ingestion (dpkt, <=1000 pkts) + Primary Flow Metadata"]
+    S1 --> T1["Tier 1 Deterministic Rules (IANA Exclusive Ports + USENIX '22 / WireGuard Opcodes)"]
+    S1 --> T2["Tier 2 Probabilistic Heuristics (Handshake, P_ACK_V1/MTU, Shannon Entropy, JA4)"]
+    T1 --> ROUTE{"Deterministic Rule Matched?"}
+    T2 --> ROUTE
+    ROUTE -- "Yes (TIER1_RULE_VPN / DUAL_TIER_VPN)" --> TS["Flow Isolation (tshark) + 43x60 Table III Windows"]
+    ROUTE -- "No (ML_TIME_SERIES_EVALUATION)" --> BIN["Binary InceptionTime (VPN vs NON_VPN + Binary 1D-CAM)"]
+    BIN --> TS
+    TS --> APP["SE-InceptionTime 2-Model Ensemble + Softmax OOD Margin Check (< 0.15)"]
+    APP --> XAI["1D-CAM Heatmap PNG + SmolLM2-135M Report + Rich / JSON / Markdown Export"]
 ```
 
-### Model Parameters & Hardware Profile
-- **Total Parameters:** $465,105$ ($\approx 1.87\text{ MB}$ weights).
-- **Inference Latency:** $\approx 4.2\text{ ms}$ per 60-second window on GPU, $\approx 18\text{ ms}$ on CPU.
-- **VRAM Footprint:** $< 250\text{ MB}$ at batch size $64$, running seamlessly on consumer laptops (e.g., NVIDIA RTX 2050 4GB).
+| Tier | Authority | Key Modules & Mechanisms | Decision Guarantee |
+| :--- | :--- | :--- | :--- |
+| **Tier 1: Deterministic Rules** | **Authoritative Proof** | `PortRuleDetector` (`1194/UDP\|TCP` OpenVPN, `51820/UDP` WireGuard, `1723/TCP` PPTP, `500/4500/1701 UDP` IPsec/L2TP) & `OpcodeFingerprinter` (OpenVPN USENIX '22 Alg 1, WireGuard `0x01`/`0x02`/`0x04`). | Only exclusive port or verified opcode state-machine matches confirm `VPN` directly. Shared ports (`443/TCP`) return `AMBIGUOUS`. |
+| **Tier 2: Probabilistic Heuristics** | **Non-Guarantee Score (`0.0–1.0`)** | Weighted combination of `EntropyProfiler` (`0.35`, with video-stream dispersion guard), MTU clamping `1280–1420B` (`0.20`), `JA4Fingerprinter` (`0.20` match / `0.05` miss), `HandshakeDetector` (`0.20` init / `0.05` neutral `0.50`), and `P_ACK_V1` (`0.15` / `0.05`). | Outputs calibrated likelihood only; **never** overrides Tier 1 or jumps to a verdict without ML verification. |
+| **Tier 3: Deep Learning + XAI** | **ML Arbiter, App ID & Attribution** | `InceptionTime` (Binary VPN) and 2-model `InceptionTimeAttention` (`SEBlock`) probability ensemble (`App ID`), `ood_margin_threshold = 0.15`, `InceptionTimeExplainer` (`1D-CAM`), and `LLMTrafficExplainer` (`SmolLM2-135M-Instruct`). | Evaluates temporal dynamics over `(N, 43, 60)` windows and exports calibrated confidence, Top-3 candidates, OOD flags, PNG heatmaps, and reports. |
 
 ---
 
-## 5. Benchmark Datasets & Performance Results
+## 2. End-to-End PCAP Processing Flow
 
-### A. Zenodo Author Benchmark (105 PCAPs, Cross-Country)
-- **Dataset Source:** Zenodo Record [13301379](https://zenodo.org/records/13301379)
-- **Vantage Points:** Canada, England, Japan
-- **Partitioning:** Training on Canada + England; Testing on completely unseen Japan captures (zero geographic leakage).
-
-| Task | Target Classes | Accuracy | Macro F1-Score |
-| :--- | :--- | :---: | :---: |
-| **Task 1: Application ID** | 16 Classes (`Youtube`, `Netflix`, `Vimeo`, `Zoom`, `GoogleMeets`, `Skype`, etc.) | **99.12%** | **0.9904** |
-| **Task 2: Category ID** | 4 Categories (*Streaming*, *VoIP*, *Chat*, *File Transfer*) | **99.68%** | **0.9961** |
-| **Task 3: VPN vs Non-VPN** | Binary (`VPN` vs `Non_VPN`) | **99.85%** | **0.9982** |
+1. **Lead Packet Parsing (`dpkt`):** Ingests up to `1,000` packets supporting Ethernet (`DLT_EN10MB`), raw IP/TUN (`DLT_RAW=101`), and Linux cooked (`DLT_LINUX_SLL=113`) captures.
+2. **Tier 1 & Tier 2 Inspection:** Evaluates L4 ports, payload opcodes, lead TCP/VPN handshakes, `P_ACK_V1`/MTU clamping, Shannon payload entropy, and JA4 fingerprints.
+3. **Largest Bidirectional Flow Isolation (`tshark`):** `FlowFilterExtractor` (`src/preprocessing/flow_filter.py`) isolates the dominant 5-tuple conversation (prioritizing detected VPN ports and skipping loopback/internal IPC) into cached `*_flow.tsv` tables.
+4. **Windowing & Normalization:** `Table3FeatureConstructor` (`src/features/feature_constructor.py`) constructs `60s` sliding windows (`step=1s`; captures `< 60s` are zero-padded with `short_capture_warning`) and normalizes once using **Train-only `(mean, std)`** stats.
+5. **Deep Inference & OOD Check:** Averages softmax probabilities across `results/app_enhanced/app_model_ensemble*.pt`, reports Top-3 candidates, and flags `ood_detected = True` if `top1_prob - top2_prob < 0.15`.
+6. **Reporting & Explainability:** Saves a `1D-CAM` plot (`app_explanation_*.png`), structured JSON verdict (`verdict_*.json`), Markdown dossier (`report_*.md`), and natural-language assessment (`SmolLM2-135M` on CPU, optional via `--no-llm`).
 
 ---
 
-### B. UNB ISCX VPN-nonVPN Benchmark
-- **Dataset Source:** `VPN-PCAPS-01` (14 PCAPs, 764 MB) and `NonVPN-PCAPs-01` (23 PCAPs, 1023 MB).
-- **Execution Script:** `scripts/train_iscx_pipeline.py`
-- **Output Artifacts:** `results/iscx/binary/` and `results/iscx/app_detection/`
+## 3. 43-Channel Table III Time-Series & Speed-Invariant Features
 
-#### 1. Binary VPN Detection (VPN vs Non-VPN)
-- **Total Test Instances:** 718 (434 Non-VPN, 284 VPN)
-- **Accuracy:** **95.26%**
-- **Macro F1-Score:** **0.9495**
+Packets within each 1-second bin over an `m = 60` second window yield tensor shape `(Batch, 43, 60)`:
 
-| Class | Precision | Recall | F1-Score | Support |
-| :--- | :---: | :---: | :---: | :---: |
-| **Non_VPN** | 93.10% | 99.54% | **0.9621** | 434 |
-| **VPN** | 99.21% | 88.73% | **0.9368** | 284 |
-| **Macro Average** | **96.16%** | **94.14%** | **0.9495** | **718** |
+| Channel Indices | Series | Features | Speed-Invariant Behaviour (`speed_invariant=True`) |
+| :---: | :--- | :--- | :--- |
+| **`0–9`** | Time Delta ($\Delta t$) | `mu_dt_*`, `std_dt_*`, `mag_dt`, `radius_dt`, `cov_dt`, `corr_dt` | Aligned across cached `.npz` and live extraction (`< 1e-3` max tensor discrepancy). |
+| **`10–13, 20–21, 28–31`** | Size Ratios | `mu_sz_*`, `std_sz_*`, `mag_sz`, `radius_sz`, `cov_sz`, `corr_sz` | Directional consecutive packet-size ratio statistics. |
+| **`14–19`** | Outgoing Histograms | `fw_250_pkts` .. `fw_1500_pkts` (`[0–250]`..`[1250–1500]B`) | Normalized into **per-direction fractions** (`count / n_pkts_out`). |
+| **`22–27`** | Incoming Histograms | `bw_250_pkts` .. `bw_1500_pkts` (`[0–250]`..`[1250–1500]B`) | Normalized into **per-direction fractions** (`count / n_pkts_in`). |
+| **`32–41`** | Cumulative Volume | `mu_cum_*`, `std_cum_*`, `mag_cum`, `radius_cum`, `cov_cum`, `corr_cum` | Cumulative upload/download byte-growth ratios. |
+| **`42`** | Window Volume | `total_frame_len` | Converted to **`avg_bytes_per_pkt`** (`total_bytes / n_pkts_total`). |
 
-#### 2. Application Identification Inside VPN Tunnels
-- **Total Test Instances:** 284 (VPN-only traffic)
-- **Accuracy:** **99.65%**
-- **Macro F1-Score:** **0.9944**
-
-| Application Class | Precision | Recall | F1-Score | Support |
-| :--- | :---: | :---: | :---: | :---: |
-| **AIM_Chat** | 100.00% | 100.00% | **1.0000** | 60 |
-| **Email** | 96.77% | 100.00% | **0.9836** | 30 |
-| **Facebook_Audio** | 100.00% | 96.67% | **0.9831** | 30 |
-| **Facebook_Chat** | 100.00% | 100.00% | **1.0000** | 60 |
-| **Hangouts_Audio** | 100.00% | 100.00% | **1.0000** | 60 |
-| **Hangouts_Chat** | 100.00% | 100.00% | **1.0000** | 44 |
-| **Macro Average** | **99.46%** | **99.44%** | **0.9944** | **284** |
+*(Socket count features 44–47 from IEEE TNSM Table III are omitted because single-tunnel VPN encapsulation makes them constant `1.0`.)*
 
 ---
 
-## 6. Explainable AI: 1D Class Activation Mapping (CAM)
+## 4. Verified Zero-Leakage Benchmarks
 
-To provide forensic explainability, the model implements **1D Class Activation Mapping (CAM)**.  
-Let $A_k(t)$ be the feature map of the final convolutional layer for channel $k \in \{1, \dots, K\}$ at time step $t \in \{1, \dots, 60\}$, and let $w_k^c$ be the weight connecting channel $k$ to class $c$ in the linear output layer. The class activation heatmap $M_c(t)$ is computed as:
+All primary results enforce **strict zero-leakage protocols**: un-normalizing pre-standardized `.npz` tensors before splitting, fitting Z-score stats on Train splits only, deduplicating identical ISCX mirror captures (`37 -> 34` unique, `11` long captures $\ge 300\text{s}$), and inserting `>= 60s` purge gaps in chronological block splits.
 
-$$M_c(t) = \sum_{k=1}^{K} w_k^c A_k(t)$$
+### A. Binary VPN vs. Non-VPN Detection
 
-This generates a 1D activation curve over the 60-second window:
-1. **High Activation Peaks:** Reveal the exact seconds containing diagnostic traffic bursts (e.g., video chunk downloads, audio frame cadences, or heartbeat keep-alive messages).
-2. **Channel Attributions:** Identify which of the 43 Table III features contributed the largest gradient magnitude toward the classification outcome.
+| Benchmark / Split Protocol | Test Windows | Accuracy | Macro-F1 | Confusion Matrix `[[TN, FP], [FN, TP]]` | Source |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Unified Zenodo + ISCX** *(Chrono Purge-Gap)* | `1,329` | **`97.74%`** | **`0.9773`** | `[[594, 5], [25, 705]]` | [all_datasets_binary_metrics.json](results/all_datasets_binary_metrics.json) |
+| **Zenodo Cross-Country** *(`Can+Eng -> Japan`)* | `4,681` | **`87.57%`** | **`0.8748`** | `[[1854, 277], [305, 2245]]` | [vpn_binary_metrics.json](results/vpn_binary_metrics.json) |
+| **ISCX File / Block-Disjoint** *(Zero-Leakage)* | `501` | **`87.43%`** | **`0.8733`** | `[[241, 20], [43, 197]]` | [iscx_file_disjoint_metrics.json](results/iscx_file_disjoint_metrics.json) |
+| **Cross-Dataset Zero-Shot** *(`Zenodo -> ISCX`)* | `7,177` | `66.95%` | `0.6279` | `[[3602, 740], [1632, 1203]]` | [zenodo_on_iscx_full_report.json](results/iscx/zenodo_cross_evaluation/zenodo_on_iscx_full_report.json) |
+| **Real-World 14-PCAP Tiered Suite** *(Pre-Ensemble)* | `14 PCAPs` | `92.86%` | `0.9412` | `[[5, 0], [1, 8]]` | [realworld_tiered_suite.json](results/realworld_tiered_suite.json) |
 
-All generated CAM plots are saved in `results/xai/`, `results/iscx/binary/`, `results/iscx/app_detection/`, and `results/external_eval/`.
+### B. Cross-Country Application Identification Ablation (`Train: Canada+England` → `Unseen Test: Japan`, `17` Apps)
+
+| Model / Training Pipeline | Japan Test | Accuracy | Macro-F1 | OvR AUC-ROC | CPU Inf. Latency | Source |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Baseline single `InceptionTime` (VPN-only) | `2,550` | `24.04%` | `0.2118` | `0.7278` | `3.62 ms/win` | [app_identification_metrics.json](results/app_identification_metrics.json) |
+| `DANN + AdaBN` (`10` ep, Speed-Inv, VPN+NonVPN) | `4,681` | `28.75%` | `0.2829` | — | — | [dann_results.json](results/dann_training/dann_results.json) |
+| `SSL Contrastive + FT` (`5+8` ep, Can+Eng only) | `4,681` | `39.84%` | `0.3490` | — | — | [ssl_results.json](results/ssl_pretrain/ssl_results.json) |
+| **`SE-InceptionTime` Ensemble (`TTA=3`)** | `4,681` | **`46.36%`** | **`0.3887`** *(W:`0.4094`)* | **`0.8465`** | `7.44 ms/win` | [ensemble_results.json](results/app_enhanced/ensemble_results.json) |
+| **`SE-InceptionTime` Ensemble (No-TTA Live)** | `4,681` | **`46.61%`** | `0.3848` | **`0.8465`** *(W:`0.8478`)* | `7.44 ms/win` | `app_model_ensemble.pt` |
+
+### C. Unified 23-Class, ISCX & Within-Country Application Results
+
+| Evaluation Scope | Classes | Test Samples | Accuracy | Macro-F1 | Source |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Unified `Zenodo + ISCX`** *(Chrono Purge-Gap)* | `23` | `1,329` | **`83.97%`** | **`0.8306`** | [all_datasets_app_metrics.json](results/all_datasets_app_metrics.json) |
+| **ISCX File / Block-Disjoint** *(Zero-Leakage VPN)* | `4` | `240` | **`93.33%`** | **`0.9343`** | [iscx_file_disjoint_metrics.json](results/iscx_file_disjoint_metrics.json) |
+| **Within-Country Temporal Holdout** (`Canada / England / Japan`) | `17` | `510 / 510 / 501` | `93.33% / 93.53% / 94.61%` | `0.9328 / 0.9349 / 0.9469` | `results/country_models/` |
+| **Zenodo Category ID Cross-Country** *(`Can+Eng -> Japan`)* | `4` | `2,550` | `21.10%` | `0.1939` | [category_classification_metrics.json](results/category_classification_metrics.json) |
+
+*(Legacy checkpoints in `results/iscx/app_detection/iscx_app_metrics.json` (`99.65%`) and `results/iscx/binary/iscx_binary_metrics.json` (`95.26%`) used `1s`-sliding-window splits prior to purge-gap deduplication; prefer the zero-leakage chronological/unified numbers above.)*
 
 ---
 
-## 7. Repository Structure
+## 5. Repository Structure
 
 ```text
 vpn_traffic_classification/
-├── README.md                                  <- This comprehensive documentation
-├── PROJECT_INITIATION_DOCUMENT.md             <- Formal CAIR/DRDO Project Initiation Document
-├── paper.pdf                                  <- IEEE TNSM 2025 reference publication
-├── featureTable.pdf                           <- Author's Table III feature specification
+├── README.md
+├── README_RULE_HEURISTIC_PIPELINE.md         # Detailed Three-Tier Rules + Heuristics spec
+├── PROJECT_INITIATION_DOCUMENT.md
+├── COMPLETE_BEGINNER_GUIDE.md
 │
-├── src/                                       <- Core modular source library
+├── src/
 │   ├── data/
-│   │   ├── flow_extractor.py                  <- High-speed flow extraction engine
-│   │   └── pcap_inspector.py                  <- Dataset scanner and inventory manifest generator
+│   │   ├── flow_extractor.py                 # Legacy 4-channel packet sequence builder
+│   │   └── pcap_inspector.py                 # Dataset scanner & category mapping
 │   ├── preprocessing/
-│   │   └── flow_filter.py                     <- TShark single largest flow isolation filter
+│   │   └── flow_filter.py                    # TShark single-largest bidirectional flow isolator
 │   ├── features/
-│   │   └── feature_constructor.py             <- Table III 43-feature sliding window engine (m=60s)
+│   │   └── feature_constructor.py            # 43-channel Table III + speed_invariant & tensor transforms
+│   ├── rules/
+│   │   ├── port_detector.py                  # Exclusive IANA VPN ports vs shared 443/TCP
+│   │   ├── handshake_detector.py             # TCP SYN / OpenVPN Reset / WireGuard Init gating
+│   │   ├── opcode_fingerprinter.py           # USENIX '22 Algorithm 1 + WireGuard/IPsec/PPTP checks
+│   │   └── ack_analyzer.py                   # OpenVPN P_ACK_V1 & MTU clamping probabilities
+│   ├── heuristics/
+│   │   ├── entropy_profiler.py               # Shannon entropy + size dominance + video guard
+│   │   └── ja4_fingerprinter.py              # JA4 TLS allowlist / blocklist matcher
 │   ├── models/
-│   │   └── inception_time.py                  <- InceptionTime PyTorch architecture
-│   ├── training/
-│   │   └── trainer.py                         <- Training engine with AMP, early stopping, and AdamW
-│   ├── evaluation/
-│   │   └── evaluator.py                       <- Macro-F1, confusion matrices, and reporting
-│   └── explainability/
-│       └── cam_explainer.py                   <- 1D-CAM temporal and feature explainability engine
+│   │   └── inception_time.py                 # InceptionTime, SEBlock, InceptionTimeAttention, build_inception_model
+│   ├── explainability/
+│   │   ├── cam_explainer.py                  # Gradient 1D-CAM plots & 43-channel attribution
+│   │   └── llm_explainer.py                  # Local SmolLM2-135M narrative generator (+ fallback)
+│   └── pipeline/
+│       └── tiered_classifier.py              # End-to-end 3-tier orchestrator & OOD margin guard
 │
-├── scripts/                                   <- Top-level execution & automation scripts
-│   ├── run_paper_pipeline.py                  <- Master Zenodo reproduction pipeline (Tasks 1, 2, 3)
-│   ├── train_iscx_pipeline.py                 <- ISCX VPN-nonVPN training pipeline (Binary & App ID)
-│   ├── evaluate_vpn_and_app.py                <- Dual outside PCAP evaluation (App ID + VPN Explainability)
-│   ├── evaluate_outside_pcap.py               <- General outside PCAP classification CLI
-│   ├── train_and_evaluate_country.py          <- Cross-country generalisation experiments
-│   ├── generate_cair_dossier.py               <- Generates formal CAIR Word technical dossier (.docx)
-│   └── generate_word_report.py                <- Generates reproduction report (.docx)
+├── scripts/
+│   ├── evaluate_tiered_pcap.py               # Primary single-PCAP CLI evaluator (Rich/JSON/MD/PNG)
+│   ├── print_all_metrics_terminal.py         # Prints all verified metric & confusion matrices
+│   ├── train_app_enhanced.py                 # SE-InceptionTime ensemble + Focal + Mixup + TTA trainer
+│   ├── domain_adversarial_train.py           # GRL Domain-Adversarial + AdaBN cross-country trainer
+│   ├── self_supervised_pretrain.py           # Contrastive SSL pre-training (Canada+England only)
+│   ├── evaluate_all_datasets_binary.py       # Unified Zenodo+ISCX binary VPN chronological benchmark
+│   ├── evaluate_all_datasets_app.py          # Unified Zenodo+ISCX 23-class chronological benchmark
+│   ├── evaluate_realistic_benchmarks.py      # Zero-leakage block-disjoint + 14-PCAP suite runner
+│   ├── train_iscx_pipeline.py                # Separate ISCX extraction & training pipeline
+│   └── generate_cair_final_report.py         # Builds 11-chapter CAIR-DRDO Word (.docx) report
 │
-├── tests/                                     <- Verification and sanity test suite
-│   ├── test_table3_features.py                <- Validates flow extraction & Table III 43 features
-│   └── test_model_forward.py                  <- Validates InceptionTime forward/backward passes
+├── tests/
+│   └── test_tiered_pipeline_suite.py         # 11-test unit + end-to-end PCAP verification suite
 │
-├── data/                                      <- Preprocessed data directories (gitignored caches)
-│   ├── raw_features/                          <- TShark-extracted intermediate flow TSVs
-│   ├── processed/                             <- Zenodo standardized (43, 60) NPZ feature cache
-│   └── iscx/
-│       ├── vpn/                               <- ISCX VPN TSVs and features.npz
-│       └── nonvpn/                            <- ISCX NonVPN TSVs and features.npz
+├── data/
+│   ├── signatures/                           # JA4 CSV registries (clean_browsers.csv, vpn_and_bots.csv)
+│   └── processed/table3_dataset_m60.npz      # Cached Zenodo (14985, 43, 60) dataset
 │
-└── results/                                   <- Checkpoints, metric reports, and CAM plots
-    ├── dataset_manifest.csv                   <- Inventory of dataset PCAPs
-    ├── inceptiontime_app_model.pt             <- Trained Zenodo App model checkpoint
-    ├── inceptiontime_category_model.pt        <- Trained Zenodo Category model checkpoint
-    ├── inceptiontime_binary_vpn_model.pt      <- Trained Zenodo Binary VPN model checkpoint
-    ├── app_identification_metrics.json        <- Zenodo App evaluation metrics
-    ├── category_classification_metrics.json   <- Zenodo Category evaluation metrics
-    ├── vpn_binary_metrics.json                <- Zenodo Binary evaluation metrics
-    ├── CAIR_DRDO_VPN_Classification_Technical_Dossier.docx <- Formal Word technical dossier
-    ├── xai/                                   <- Zenodo 1D-CAM explanation plots
-    ├── external_eval/                         <- Outside PCAP evaluation outputs & CAMs
-    └── iscx/
-        ├── binary/                            <- ISCX Binary model checkpoint, JSON, and CAMs
-        └── app_detection/                     <- ISCX App model checkpoint, JSON, and CAMs
+└── results/
+    ├── dataset_manifest.csv                  # 105-PCAP Zenodo audit manifest
+    ├── app_enhanced/                         # SE-InceptionTime 2-model ensemble & ensemble_results.json
+    ├── dann_training/                        # DANN + AdaBN checkpoint & metrics
+    ├── ssl_pretrain/                         # Contrastive SSL weights & fine-tune metrics
+    ├── tiered_eval/                          # CLI JSON verdicts, Markdown dossiers & 1D-CAM PNGs
+    └── *metrics.json / *.pt                  # Verified benchmark reports & checkpoints
 ```
 
 ---
 
-## 8. Installation & Prerequisites
+## 6. Prerequisites & Installation
 
 ### System Requirements
-- **Operating System:** Windows 10/11, Ubuntu 20.04+, or macOS
-- **Python:** Version 3.10, 3.11, or 3.12
-- **TShark / Wireshark:** TShark must be installed and accessible on your system `PATH`.
-  - Windows: Typically located at `C:\Program Files\Wireshark\tshark.exe`. Add this directory to your Environment `PATH`.
-  - Linux: `sudo apt-get install tshark`
+* **OS:** Windows 10/11, Ubuntu 20.04+, or macOS
+* **Python:** `3.10`, `3.11`, or `3.12`
+* **Wireshark `tshark` CLI** on system `PATH`:
+  * *Windows:* Install Wireshark (with `TShark` CLI) and verify `tshark --version`
+  * *Ubuntu/Linux:* `sudo apt-get update && sudo apt-get install -y tshark`
 
-### Python Dependencies
-Install the required packages using `pip`:
+### Environment Setup
 ```powershell
-pip install torch torchvision numpy pandas scikit-learn matplotlib seaborn python-docx
+git clone <YOUR_REPO_URL>
+cd vpn_traffic_classification
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
+pip install --upgrade pip
+pip install torch numpy pandas scikit-learn scipy dpkt matplotlib rich transformers python-docx scapy
 ```
 
-Verify TShark installation:
-```powershell
-tshark --version
+On headless Linux / multi-core CPU servers, export before running:
+```bash
+export OMP_NUM_THREADS=8
+export MKL_NUM_THREADS=8
+export MPLBACKEND=Agg
 ```
 
 ---
 
-## 9. Step-by-Step Execution Guide
+## 7. Quickstart Usage
 
-All commands should be executed from the root directory of the repository:
+### 1. Run the Automated Unit & PCAP Integration Suite (`11/11`)
 ```powershell
-cd C:\Users\anilh\.gemini\antigravity-ide\scratch\vpn_traffic_classification
+python tests/test_tiered_pipeline_suite.py
 ```
 
-### Step 1: Run Unit Tests
-Verify that TShark flow isolation, Table III 43-feature extraction, and InceptionTime gradient computation are working properly:
+### 2. Classify Any PCAP / PCAPNG End-to-End
 ```powershell
-python tests/test_table3_features.py
-python tests/test_model_forward.py
+# Full Three-Tier Pipeline + 1D-CAM + SmolLM2-135M Executive Report
+python scripts/evaluate_tiered_pcap.py "path\to\capture.pcapng" --out results/run_check
+
+# Fast offline/headless mode (deterministic explanation only, skips loading LLM weights)
+python scripts/evaluate_tiered_pcap.py "path\to\capture.pcapng" --no-llm --out results/run_check
+
+# Evaluate with explicit ground-truth labels (computes Accuracy, F1, and Confusion Matrix)
+python scripts/evaluate_tiered_pcap.py "path\to\capture.pcapng" --gt-vpn VPN --gt-app Youtube --out results/run_check
 ```
-*Expected Output:*
-- `[+] SUCCESS: Table III Feature Construction and Sliding Window Pipeline Fully Verified!`
-- `Total Model Parameters: 465,105`
+Outputs are saved into `results/run_check/`: `verdict_<stem>.json`, `report_<stem>.md`, and `app_explanation_<stem>.png`.
+
+### 3. View All Benchmark Tables & Confusion Matrices in Terminal
+```powershell
+python scripts/print_all_metrics_terminal.py
+# Or instant cached view without live AUC/latency pass:
+python scripts/print_all_metrics_terminal.py --skip-live-timing
+```
 
 ---
 
-### Step 2: Train & Evaluate Master Paper Pipeline
-Runs the end-to-end reproduction on the Zenodo multi-country dataset (Canada, England, Japan) across all three tasks:
-```powershell
-python scripts/run_paper_pipeline.py --window-m 60 --batch-size 64 --epochs 25
-```
-*Generated Artifacts:*
-- `results/inceptiontime_app_model.pt`
-- `results/app_identification_metrics.json`
-- `results/category_classification_metrics.json`
-- `results/vpn_binary_metrics.json`
-- `results/xai/*.png` (1D-CAM activation plots)
-
----
-
-### Step 3: Train & Evaluate ISCX VPN-nonVPN Pipeline
-Runs separate flow extraction, feature generation, binary VPN vs. Non-VPN classification, and in-tunnel application detection on `VPN-PCAPS-01` and `NonVPN-PCAPs-01`:
+## 8. Training, Ablation & Report Generation Scripts
 
 ```powershell
-# Full execution (extracts TSVs, builds feature caches, trains both models)
-python scripts/train_iscx_pipeline.py --epochs 100 --batch-size 32
+# Train enhanced SE-InceptionTime ensemble (zero-leakage, Train-only stats, speed-invariant, TTA)
+python scripts/train_app_enhanced.py --include-nonvpn --speed-invariant --use-attention --num-blocks 2 --num-models 2 --epochs 12 --batch-size 256 --tta
 
-# Fast execution (reuses cached TSVs and cached features)
-python scripts/train_iscx_pipeline.py --epochs 100 --batch-size 32 --skip-extract
-```
-*Generated Artifacts:*
-- `results/iscx/binary/iscx_binary_vpn_model.pt` (Binary classifier)
-- `results/iscx/binary/iscx_binary_metrics.json` (95.26% Accuracy)
-- `results/iscx/binary/cam_*.png`
-- `results/iscx/app_detection/iscx_app_model.pt` (6-class App detector)
-- `results/iscx/app_detection/iscx_app_metrics.json` (99.65% Accuracy)
-- `results/iscx/app_detection/cam_*.png`
+# Run Domain-Adversarial Training + AdaBN (Canada+England -> Unseen Japan)
+python scripts/domain_adversarial_train.py --include-nonvpn --speed-invariant --num-blocks 2 --epochs 10 --batch-size 256
 
----
+# Run Self-Supervised Contrastive Pre-training (Canada+England only) + Fine-Tuning
+python scripts/self_supervised_pretrain.py --include-nonvpn --speed-invariant --ssl-epochs 5 --ft-epochs 8 --num-blocks 2 --batch-size 256
 
-### Step 4: Evaluate Outside / Arbitrary PCAP Files
+# Run Unified Zenodo + ISCX chronological purge-gap benchmarks
+python scripts/evaluate_all_datasets_binary.py
+python scripts/evaluate_all_datasets_app.py
 
-To classify and explain any outside, previously unseen network capture file, run `evaluate_vpn_and_app.py`:
-
-```powershell
-python scripts/evaluate_vpn_and_app.py --pcap-path "C:\Users\anilh\Downloads\vpn_youtube_A.pcap" --ground-truth-app Youtube
+# Generate formal 11-chapter CAIR-DRDO Word (.docx) final report
+python scripts/generate_cair_final_report.py --author "Your Name" --roll "ID" --degree "B.Tech CS" --college "Your College" --guide "Guide Name, Sc 'C'"
 ```
 
-#### What This Command Does:
-1. **Flow Isolation:** Uses TShark to extract the dominant transport flow.
-2. **Feature Extraction:** Transforms the flow into $(43, 60)$ sliding windows.
-3. **Application Detection:** Evaluates each window through InceptionTime and outputs window-by-window predictions and dominant consensus.
-4. **Binary VPN Detection:** Tests if the session is tunneled over VPN or direct traffic.
-5. **1D-CAM Explainability:** Generates a heatmap image at `results/external_eval/cam_vpn_detection_explainability.png` showing the temporal bursts and feature attributions that triggered the VPN decision.
-
 ---
 
-### Step 5: Generate Formal CAIR Technical Dossier (Word Report)
-To generate the formal Microsoft Word research dossier formatted to CAIR / DRDO reporting standards:
-```powershell
-python scripts/generate_cair_dossier.py
-```
-*Generated Artifact:*  
-`results/CAIR_DRDO_VPN_Classification_Technical_Dossier.docx` (Complete with embedded architecture schematics, confusion matrices, and Table III definitions).
+## 9. Validation Standards & Known Limitations
 
----
+* **Binary Checkpoint Fallback Scope:** `TieredClassifier` uses `results/app_enhanced/app_model_ensemble.pt` for Application ID, while Binary ML fallback currently loads [inceptiontime_binary_vpn_model.pt](results/inceptiontime_binary_vpn_model.pt) (Zenodo-only) until the `97.74%` unified Zenodo+ISCX binary model is exported into `results/app_enhanced/`.
+* **Short Captures & Offloading:** Flows `< 60s` zero-pad trailing bins (`short_capture_warning` + lower `softmax_margin`), and NIC TSO/LRO jumbo packets (`> 1500B`) distort histogram bins if hardware offloading is enabled during capture.
+* **Large-PCAP Throughput:** `FlowFilterExtractor` currently sums flow bytes with `df.iterrows()`, and `TieredClassifier` runs unbatched window inference; for multi-hour captures, vectorize flow aggregation or pass higher `slide_step` strides in benchmark scripts.
+* **Cross-Country Domain Gap:** While `SE-InceptionTime` nearly doubled unseen Japan accuracy (`24.04% -> 46.61%`, `0.8465` OvR AUC-ROC), sparse messaging apps remain sensitive to cross-ISP jitter compared to same-region flows (`93%–94%`).
 
-## 10. Scientific Integrity & Validation Standards
-
-1. **Zero Code Reuse:** 100% clean-room Python implementation designed and written specifically for this project.
-2. **Zero Information Leakage:** Capture-disjoint cross-country partitioning ensures no shared sessions, IPs, or temporal overlaps exist between training and test sets.
-3. **Reproducibility:** Seeded random state (`seed=42`) across PyTorch, NumPy, and Scikit-learn ensures deterministic model convergence.
-4. **Hardware Efficiency:** Uses automatic mixed precision (AMP) and bounded streaming reads so that full multi-gigabyte PCAP pipelines train efficiently on consumer laptop GPUs.
-5. **Transparency & Explainability:** Combines high predictive accuracy with 1D-CAM attributions to provide interpretable evidence for defense and cybersecurity analysts.
-
----
-
-*Authored for the Centre for Artificial Intelligence and Robotics (CAIR), Defence Research and Development Organisation (DRDO).*
