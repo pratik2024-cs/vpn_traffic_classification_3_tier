@@ -6,7 +6,7 @@
 [![Tests](https://img.shields.io/badge/Suite-11%2F11%20Passing-2ea44f.svg)](tests/test_tiered_pipeline_suite.py)
 [![Explainability](https://img.shields.io/badge/XAI-1D--CAM%20%2B%20SmolLM2--135M-orange.svg)]()
 
-A privacy-preserving, **three-tier encrypted network traffic analysis framework** engineered at **CAIR, DRDO**. It detects VPN tunneling (`VPN` vs. `Non-VPN`) and identifies the underlying application (`17` Zenodo apps / `23` unified Zenodo+ISCX classes) without decrypting traffic payloads, pairing calibrated deep time-series predictions with **1D Class Activation Mapping (`1D-CAM`)** and local CPU **natural-language telemetry reports (`SmolLM2-135M-Instruct`)**.
+A privacy-preserving, **three-tier encrypted network traffic analysis framework**. It detects VPN tunneling (`VPN` vs. `Non-VPN`) and identifies the underlying application (`17` Zenodo apps / `23` unified Zenodo+ISCX classes) without decrypting traffic payloads, pairing calibrated deep time-series predictions with **1D Class Activation Mapping (`1D-CAM`)** and local CPU **natural-language telemetry reports (`SmolLM2-135M-Instruct`)**.
 
 > **Reference Research Baseline:**  
 > J. Kotak, I. Yankelev, I. Bibi, Y. Elovici, and A. Shabtai, *"VPN-Encrypted Network Traffic Classification Using a Time-Series Approach"*, **IEEE Transactions on Network and Service Management (TNSM)**, Vol. 22, No. 2, pp. 2225–2242, 2025.  
@@ -122,11 +122,10 @@ All primary results enforce **strict zero-leakage protocols**: un-normalizing pr
 ## 5. Repository Structure
 
 ```text
-vpn_traffic_classification/
+vpn_traffic_classification_3_tier/
 ├── README.md
-├── README_RULE_HEURISTIC_PIPELINE.md         # Detailed Three-Tier Rules + Heuristics spec
-├── PROJECT_INITIATION_DOCUMENT.md
-├── COMPLETE_BEGINNER_GUIDE.md
+├── .gitignore
+├── requirements.txt
 │
 ├── src/
 │   ├── data/
@@ -162,7 +161,7 @@ vpn_traffic_classification/
 │   ├── evaluate_all_datasets_app.py          # Unified Zenodo+ISCX 23-class chronological benchmark
 │   ├── evaluate_realistic_benchmarks.py      # Zero-leakage block-disjoint + 14-PCAP suite runner
 │   ├── train_iscx_pipeline.py                # Separate ISCX extraction & training pipeline
-│   └── generate_cair_final_report.py         # Builds 11-chapter CAIR-DRDO Word (.docx) report
+│   └── generate_cair_final_report.py         # Builds 11-chapter Word (.docx) technical report
 │
 ├── tests/
 │   └── test_tiered_pipeline_suite.py         # 11-test unit + end-to-end PCAP verification suite
@@ -176,9 +175,10 @@ vpn_traffic_classification/
     ├── app_enhanced/                         # SE-InceptionTime 2-model ensemble & ensemble_results.json
     ├── dann_training/                        # DANN + AdaBN checkpoint & metrics
     ├── ssl_pretrain/                         # Contrastive SSL weights & fine-tune metrics
-    ├── tiered_eval/                          # CLI JSON verdicts, Markdown dossiers & 1D-CAM PNGs
     └── *metrics.json / *.pt                  # Verified benchmark reports & checkpoints
 ```
+
+*(Note: Raw packet captures, `data/raw_features/`, `models/llm/`, `*.docx`, and runtime `results/tiered_eval/` caches are excluded via `.gitignore`.)*
 
 ---
 
@@ -193,13 +193,13 @@ vpn_traffic_classification/
 
 ### Environment Setup
 ```powershell
-git clone <YOUR_REPO_URL>
-cd vpn_traffic_classification
+git clone https://github.com/pratik2024-cs/vpn_traffic_classification_3_tier.git
+cd vpn_traffic_classification_3_tier
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
 pip install --upgrade pip
-pip install torch numpy pandas scikit-learn scipy dpkt matplotlib rich transformers python-docx scapy
+pip install -r requirements.txt
 ```
 
 On headless Linux / multi-core CPU servers, export before running:
@@ -256,8 +256,8 @@ python scripts/self_supervised_pretrain.py --include-nonvpn --speed-invariant --
 python scripts/evaluate_all_datasets_binary.py
 python scripts/evaluate_all_datasets_app.py
 
-# Generate formal 11-chapter CAIR-DRDO Word (.docx) final report
-python scripts/generate_cair_final_report.py --author "Your Name" --roll "ID" --degree "B.Tech CS" --college "Your College" --guide "Guide Name, Sc 'C'"
+# Generate formal 11-chapter Word (.docx) technical report
+python scripts/generate_cair_final_report.py --author "Your Name" --roll "ID" --degree "B.Tech CS" --college "Your College" --guide "Project Guide"
 ```
 
 ---
