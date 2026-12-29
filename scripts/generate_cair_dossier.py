@@ -1,5 +1,4 @@
 """
-CAIR DRDO Technical Dossier & Guide Presentation Document Generator
 Location: scripts/generate_cair_dossier.py
 
 Compiles the complete technical defense dossier for the Senior Scientist at CAIR, DRDO:
