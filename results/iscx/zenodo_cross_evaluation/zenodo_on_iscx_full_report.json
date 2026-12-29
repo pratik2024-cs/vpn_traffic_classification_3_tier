@@ -1,0 +1,705 @@
+{
+  "experiment": "Cross-Dataset Generalization: Zenodo Models on UNB ISCX 2016",
+  "timestamp_seconds": 418.2961218357086,
+  "test_instances_total": 7177,
+  "level_1_binary_vpn": {
+    "accuracy": 0.6694997909990247,
+    "macro_f1": 0.6279276921199328,
+    "detailed_report": {
+      "Non_VPN": {
+        "precision": 0.6881925869316011,
+        "recall": 0.8295716259788116,
+        "f1-score": 0.752297410192147,
+        "support": 4342.0
+      },
+      "VPN": {
+        "precision": 0.6191456510550695,
+        "recall": 0.42433862433862435,
+        "f1-score": 0.5035579740477187,
+        "support": 2835.0
+      },
+      "accuracy": 0.6694997909990247,
+      "macro avg": {
+        "precision": 0.6536691189933352,
+        "recall": 0.626955125158718,
+        "f1-score": 0.6279276921199328,
+        "support": 7177.0
+      },
+      "weighted avg": {
+        "precision": 0.6609182295106777,
+        "recall": 0.6694997909990247,
+        "f1-score": 0.6540423869972949,
+        "support": 7177.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        3602,
+        740
+      ],
+      [
+        1632,
+        1203
+      ]
+    ],
+    "top_vpn_features": [
+      {
+        "rank": 1,
+        "feature": "std_sz_in",
+        "importance_percent": 5.500899791717529
+      },
+      {
+        "rank": 2,
+        "feature": "corr_cum",
+        "importance_percent": 5.144857883453369
+      },
+      {
+        "rank": 3,
+        "feature": "corr_dt",
+        "importance_percent": 5.036249160766602
+      },
+      {
+        "rank": 4,
+        "feature": "mu_sz_in",
+        "importance_percent": 4.0481953620910645
+      },
+      {
+        "rank": 5,
+        "feature": "fw_1500_pkts",
+        "importance_percent": 3.4113943576812744
+      },
+      {
+        "rank": 6,
+        "feature": "mu_dt_in",
+        "importance_percent": 3.334148645401001
+      },
+      {
+        "rank": 7,
+        "feature": "corr_sz",
+        "importance_percent": 3.3035550117492676
+      },
+      {
+        "rank": 8,
+        "feature": "std_cum_all",
+        "importance_percent": 3.0457746982574463
+      },
+      {
+        "rank": 9,
+        "feature": "mag_sz",
+        "importance_percent": 2.882249355316162
+      },
+      {
+        "rank": 10,
+        "feature": "std_sz_all",
+        "importance_percent": 2.869206666946411
+      }
+    ],
+    "top_nonvpn_features": [
+      {
+        "rank": 1,
+        "feature": "std_sz_in",
+        "importance_percent": 5.257018089294434
+      },
+      {
+        "rank": 2,
+        "feature": "corr_cum",
+        "importance_percent": 4.670366287231445
+      },
+      {
+        "rank": 3,
+        "feature": "mu_sz_in",
+        "importance_percent": 4.627892971038818
+      },
+      {
+        "rank": 4,
+        "feature": "corr_dt",
+        "importance_percent": 4.327974319458008
+      },
+      {
+        "rank": 5,
+        "feature": "fw_1500_pkts",
+        "importance_percent": 3.726379871368408
+      },
+      {
+        "rank": 6,
+        "feature": "mag_sz",
+        "importance_percent": 3.430311679840088
+      },
+      {
+        "rank": 7,
+        "feature": "mu_dt_in",
+        "importance_percent": 3.1299850940704346
+      },
+      {
+        "rank": 8,
+        "feature": "std_sz_all",
+        "importance_percent": 2.719569206237793
+      },
+      {
+        "rank": 9,
+        "feature": "std_cum_all",
+        "importance_percent": 2.6814703941345215
+      },
+      {
+        "rank": 10,
+        "feature": "std_dt_out",
+        "importance_percent": 2.6580874919891357
+      }
+    ]
+  },
+  "level_2_category_detection": {
+    "mapped_accuracy": 0.014185527574115397,
+    "mapped_macro_f1": 0.007447075017393187,
+    "detailed_report": {
+      "Chat": {
+        "precision": 0.026490066225165563,
+        "recall": 0.0321285140562249,
+        "f1-score": 0.029038112522686024,
+        "support": 2739.0
+      },
+      "FileTransfer": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 3.0
+      },
+      "Streaming": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 920.0
+      },
+      "VoIP_VideoConf": {
+        "precision": 0.018518518518518517,
+        "recall": 0.00038284839203675346,
+        "f1-score": 0.0007501875468867217,
+        "support": 2612.0
+      },
+      "accuracy": 0.014185527574115397,
+      "macro avg": {
+        "precision": 0.01125214618592102,
+        "recall": 0.008127840612065413,
+        "f1-score": 0.007447075017393187,
+        "support": 6274.0
+      },
+      "weighted avg": {
+        "precision": 0.019274252751211165,
+        "recall": 0.014185527574115394,
+        "f1-score": 0.012989301892270502,
+        "support": 6274.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        88,
+        16,
+        2582,
+        53
+      ],
+      [
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        920,
+        0,
+        0,
+        0
+      ],
+      [
+        2312,
+        0,
+        299,
+        1
+      ]
+    ],
+    "per_category_top_features": {
+      "Chat": [
+        {
+          "rank": 1,
+          "feature": "corr_dt",
+          "importance_percent": 4.068664073944092
+        },
+        {
+          "rank": 2,
+          "feature": "mu_sz_out",
+          "importance_percent": 3.3569297790527344
+        },
+        {
+          "rank": 3,
+          "feature": "std_dt_out",
+          "importance_percent": 3.2816104888916016
+        },
+        {
+          "rank": 4,
+          "feature": "std_dt_in",
+          "importance_percent": 3.1989827156066895
+        },
+        {
+          "rank": 5,
+          "feature": "corr_sz",
+          "importance_percent": 3.1596009731292725
+        }
+      ],
+      "FileTransfer": [
+        {
+          "rank": 1,
+          "feature": "std_dt_out",
+          "importance_percent": 4.039746284484863
+        },
+        {
+          "rank": 2,
+          "feature": "corr_dt",
+          "importance_percent": 3.771103620529175
+        },
+        {
+          "rank": 3,
+          "feature": "radius_dt",
+          "importance_percent": 3.5663504600524902
+        },
+        {
+          "rank": 4,
+          "feature": "std_dt_all",
+          "importance_percent": 3.097658395767212
+        },
+        {
+          "rank": 5,
+          "feature": "bw_500_pkts",
+          "importance_percent": 2.995290517807007
+        }
+      ],
+      "Streaming": [
+        {
+          "rank": 1,
+          "feature": "corr_dt",
+          "importance_percent": 4.905224800109863
+        },
+        {
+          "rank": 2,
+          "feature": "mu_dt_all",
+          "importance_percent": 3.4832584857940674
+        },
+        {
+          "rank": 3,
+          "feature": "mu_sz_out",
+          "importance_percent": 3.374250650405884
+        },
+        {
+          "rank": 4,
+          "feature": "bw_750_pkts",
+          "importance_percent": 3.3055849075317383
+        },
+        {
+          "rank": 5,
+          "feature": "cov_cum",
+          "importance_percent": 3.2975566387176514
+        }
+      ],
+      "VoIP_VideoConf": [
+        {
+          "rank": 1,
+          "feature": "corr_dt",
+          "importance_percent": 5.504158973693848
+        },
+        {
+          "rank": 2,
+          "feature": "std_dt_out",
+          "importance_percent": 5.043999671936035
+        },
+        {
+          "rank": 3,
+          "feature": "mu_sz_out",
+          "importance_percent": 4.156992435455322
+        },
+        {
+          "rank": 4,
+          "feature": "std_sz_in",
+          "importance_percent": 3.6414377689361572
+        },
+        {
+          "rank": 5,
+          "feature": "radius_sz",
+          "importance_percent": 3.176640033721924
+        }
+      ]
+    },
+    "independent_email_group": {
+      "total_instances": 903,
+      "distribution": {
+        "Streaming": {
+          "count": 888,
+          "percent": 98.33887043189368
+        },
+        "Chat": {
+          "count": 12,
+          "percent": 1.3289036544850499
+        },
+        "FileTransfer": {
+          "count": 2,
+          "percent": 0.22148394241417496
+        },
+        "VoIP_VideoConf": {
+          "count": 1,
+          "percent": 0.11074197120708748
+        }
+      }
+    }
+  },
+  "level_3_application_detection": {
+    "per_iscx_application": {
+      "AIM_Chat": {
+        "instances": 903,
+        "dominant_predicted_zenodo_app": "Telegram_chat",
+        "dominant_percent": 58.693244739756366,
+        "distribution": {
+          "Telegram_chat": 530,
+          "Whatsapp_chat": 131,
+          "Whatsapp_files": 107,
+          "GoogleHangouts": 66,
+          "Youtube": 47,
+          "Skype_chat": 22
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "mu_sz_out",
+            "importance_percent": 4.774399280548096
+          },
+          {
+            "rank": 2,
+            "feature": "std_sz_all",
+            "importance_percent": 4.56514835357666
+          },
+          {
+            "rank": 3,
+            "feature": "bw_1000_pkts",
+            "importance_percent": 3.7014927864074707
+          },
+          {
+            "rank": 4,
+            "feature": "mu_sz_all",
+            "importance_percent": 3.6640915870666504
+          },
+          {
+            "rank": 5,
+            "feature": "mu_cum_in",
+            "importance_percent": 3.4695322513580322
+          }
+        ]
+      },
+      "BitTorrent": {
+        "instances": 1,
+        "dominant_predicted_zenodo_app": "Whatsapp_chat",
+        "dominant_percent": 100.0,
+        "distribution": {
+          "Whatsapp_chat": 1
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 8.133944511413574
+          },
+          {
+            "rank": 2,
+            "feature": "bw_1000_pkts",
+            "importance_percent": 7.636057376861572
+          },
+          {
+            "rank": 3,
+            "feature": "std_dt_out",
+            "importance_percent": 6.5492963790893555
+          },
+          {
+            "rank": 4,
+            "feature": "bw_500_pkts",
+            "importance_percent": 4.782683372497559
+          },
+          {
+            "rank": 5,
+            "feature": "total_frame_len",
+            "importance_percent": 4.169022083282471
+          }
+        ]
+      },
+      "Email": {
+        "instances": 903,
+        "dominant_predicted_zenodo_app": "Telegram_chat",
+        "dominant_percent": 57.58582502768549,
+        "distribution": {
+          "Telegram_chat": 520,
+          "Whatsapp_chat": 223,
+          "Youtube": 106,
+          "Whatsapp_files": 54
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "mu_sz_out",
+            "importance_percent": 6.492062091827393
+          },
+          {
+            "rank": 2,
+            "feature": "std_sz_all",
+            "importance_percent": 5.396145820617676
+          },
+          {
+            "rank": 3,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 4.7517409324646
+          },
+          {
+            "rank": 4,
+            "feature": "corr_sz",
+            "importance_percent": 3.7514805793762207
+          },
+          {
+            "rank": 5,
+            "feature": "fw_500_pkts",
+            "importance_percent": 3.6768648624420166
+          }
+        ]
+      },
+      "FTPS": {
+        "instances": 2,
+        "dominant_predicted_zenodo_app": "Gdrive",
+        "dominant_percent": 50.0,
+        "distribution": {
+          "Gdrive": 1,
+          "Skype_files": 1
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "bw_500_pkts",
+            "importance_percent": 5.753600120544434
+          },
+          {
+            "rank": 2,
+            "feature": "std_sz_all",
+            "importance_percent": 4.769229412078857
+          },
+          {
+            "rank": 3,
+            "feature": "mu_dt_in",
+            "importance_percent": 4.586329936981201
+          },
+          {
+            "rank": 4,
+            "feature": "bw_250_pkts",
+            "importance_percent": 4.182760238647461
+          },
+          {
+            "rank": 5,
+            "feature": "bw_1000_pkts",
+            "importance_percent": 4.117951393127441
+          }
+        ]
+      },
+      "Facebook_Audio": {
+        "instances": 2012,
+        "dominant_predicted_zenodo_app": "Whatsapp_chat",
+        "dominant_percent": 61.58051689860835,
+        "distribution": {
+          "Whatsapp_chat": 1239,
+          "Gdrive": 323,
+          "Telegram_chat": 246,
+          "Whatsapp_files": 150,
+          "Youtube": 53,
+          "Skype_chat": 1
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 5.537170886993408
+          },
+          {
+            "rank": 2,
+            "feature": "bw_750_pkts",
+            "importance_percent": 4.602563858032227
+          },
+          {
+            "rank": 3,
+            "feature": "bw_500_pkts",
+            "importance_percent": 4.43685245513916
+          },
+          {
+            "rank": 4,
+            "feature": "mag_cum",
+            "importance_percent": 4.111888408660889
+          },
+          {
+            "rank": 5,
+            "feature": "mu_sz_all",
+            "importance_percent": 3.2484774589538574
+          }
+        ]
+      },
+      "Facebook_Chat": {
+        "instances": 1405,
+        "dominant_predicted_zenodo_app": "Youtube",
+        "dominant_percent": 45.26690391459074,
+        "distribution": {
+          "Youtube": 636,
+          "Telegram_chat": 261,
+          "Skype_chat": 176,
+          "Vimeo": 163,
+          "Dropbox": 81,
+          "Whatsapp_chat": 52,
+          "GoogleHangouts": 13,
+          "Facebook": 11,
+          "Skype_files": 11,
+          "Whatsapp_files": 1
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "mu_sz_all",
+            "importance_percent": 6.386595726013184
+          },
+          {
+            "rank": 2,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 4.893349647521973
+          },
+          {
+            "rank": 3,
+            "feature": "bw_500_pkts",
+            "importance_percent": 4.867186069488525
+          },
+          {
+            "rank": 4,
+            "feature": "std_sz_all",
+            "importance_percent": 4.805387020111084
+          },
+          {
+            "rank": 5,
+            "feature": "fw_500_pkts",
+            "importance_percent": 3.2383241653442383
+          }
+        ]
+      },
+      "Facebook_Video": {
+        "instances": 920,
+        "dominant_predicted_zenodo_app": "GoogleMeets",
+        "dominant_percent": 100.0,
+        "distribution": {
+          "GoogleMeets": 920
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "bw_500_pkts",
+            "importance_percent": 7.015903472900391
+          },
+          {
+            "rank": 2,
+            "feature": "bw_250_pkts",
+            "importance_percent": 6.736095905303955
+          },
+          {
+            "rank": 3,
+            "feature": "total_frame_len",
+            "importance_percent": 5.968973636627197
+          },
+          {
+            "rank": 4,
+            "feature": "fw_750_pkts",
+            "importance_percent": 5.467610836029053
+          },
+          {
+            "rank": 5,
+            "feature": "mu_dt_in",
+            "importance_percent": 4.967757225036621
+          }
+        ]
+      },
+      "Hangouts_Audio": {
+        "instances": 600,
+        "dominant_predicted_zenodo_app": "Whatsapp_chat",
+        "dominant_percent": 100.0,
+        "distribution": {
+          "Whatsapp_chat": 600
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 6.3045830726623535
+          },
+          {
+            "rank": 2,
+            "feature": "bw_750_pkts",
+            "importance_percent": 6.0095086097717285
+          },
+          {
+            "rank": 3,
+            "feature": "mag_cum",
+            "importance_percent": 4.757376670837402
+          },
+          {
+            "rank": 4,
+            "feature": "bw_500_pkts",
+            "importance_percent": 4.616153717041016
+          },
+          {
+            "rank": 5,
+            "feature": "std_dt_in",
+            "importance_percent": 3.6677393913269043
+          }
+        ]
+      },
+      "Hangouts_Chat": {
+        "instances": 431,
+        "dominant_predicted_zenodo_app": "Facebook",
+        "dominant_percent": 41.067285382830626,
+        "distribution": {
+          "Facebook": 177,
+          "Youtube": 141,
+          "Telegram_chat": 47,
+          "Whatsapp_chat": 38,
+          "GoogleHangouts": 12,
+          "Skype_files": 11,
+          "Whatsapp_files": 3,
+          "Vimeo": 2
+        },
+        "top_features": [
+          {
+            "rank": 1,
+            "feature": "mu_sz_all",
+            "importance_percent": 7.361196041107178
+          },
+          {
+            "rank": 2,
+            "feature": "std_sz_all",
+            "importance_percent": 5.6331377029418945
+          },
+          {
+            "rank": 3,
+            "feature": "bw_1250_pkts",
+            "importance_percent": 4.080380439758301
+          },
+          {
+            "rank": 4,
+            "feature": "bw_500_pkts",
+            "importance_percent": 3.756150722503662
+          },
+          {
+            "rank": 5,
+            "feature": "corr_cum",
+            "importance_percent": 3.463836669921875
+          }
+        ]
+      }
+    },
+    "semantic_parent_performance": {
+      "accuracy": 0.4284649776453055,
+      "precision": 100.0,
+      "recall": 0.4284649776453055,
+      "f1_score": 0.008532739751437582
+    }
+  }
+}

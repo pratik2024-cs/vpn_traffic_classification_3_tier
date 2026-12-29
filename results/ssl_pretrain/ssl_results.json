@@ -1,0 +1,38 @@
+{
+  "ssl_pretraining": true,
+  "test_accuracy": 0.39841914120914335,
+  "test_macro_f1": 0.3489633064609243,
+  "num_classes": 17,
+  "classes": [
+    "Dropbox",
+    "Facebook",
+    "Gdrive",
+    "GoogleHangouts",
+    "GoogleMeets",
+    "Microsoft_teams",
+    "Netflix",
+    "Skype_chat",
+    "Skype_files",
+    "Skype_video",
+    "Telegram_chat",
+    "Telegram_files",
+    "Vimeo",
+    "Whatsapp_chat",
+    "Whatsapp_files",
+    "Youtube",
+    "Zoom"
+  ],
+  "config": {
+    "data_path": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\data\\processed\\table3_dataset_m60.npz",
+    "output_dir": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\results\\ssl_pretrain",
+    "ssl_epochs": 5,
+    "ft_epochs": 8,
+    "batch_size": 256,
+    "temperature": 0.5,
+    "projection_dim": 128,
+    "num_blocks": 2,
+    "use_attention": false,
+    "speed_invariant": true,
+    "include_nonvpn": true
+  }
+}

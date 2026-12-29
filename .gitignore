@@ -1,0 +1,32 @@
+﻿# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Large raw datasets
+data/raw_features/
+data/iscx/
+data/external_eval/
+*.pcap
+*.pcapng
+*_flow.tsv
+
+# HuggingFace model cache
+models/llm/
+*.safetensors
+
+# Temporary files
+scratch/
+page_*.png
+paper.pdf
+featureTable.pdf
+paper_text.txt
+*.docx
+
+# Generated evaluation caches
+results/tiered_eval/
+results/external_eval/
+results/xai/

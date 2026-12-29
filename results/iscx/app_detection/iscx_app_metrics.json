@@ -1,0 +1,115 @@
+{
+  "dataset": "ISCX VPN-nonVPN (VPN files only)",
+  "test_instances": 284,
+  "accuracy": 0.9964788732394366,
+  "macro_f1": 0.9944429008057795,
+  "detailed_report": {
+    "AIM_Chat": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 60.0
+    },
+    "Email": {
+      "precision": 0.967741935483871,
+      "recall": 1.0,
+      "f1-score": 0.9836065573770492,
+      "support": 30.0
+    },
+    "Facebook_Audio": {
+      "precision": 1.0,
+      "recall": 0.9666666666666667,
+      "f1-score": 0.9830508474576272,
+      "support": 30.0
+    },
+    "Facebook_Chat": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 60.0
+    },
+    "Hangouts_Audio": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 60.0
+    },
+    "Hangouts_Chat": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 44.0
+    },
+    "accuracy": 0.9964788732394366,
+    "macro avg": {
+      "precision": 0.9946236559139785,
+      "recall": 0.9944444444444445,
+      "f1-score": 0.9944429008057795,
+      "support": 284.0
+    },
+    "weighted avg": {
+      "precision": 0.9965924579736483,
+      "recall": 0.9964788732394366,
+      "f1-score": 0.9964778948769025,
+      "support": 284.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      60,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      30,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      29,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      60,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      60,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      44
+    ]
+  ],
+  "class_names": [
+    "AIM_Chat",
+    "Email",
+    "Facebook_Audio",
+    "Facebook_Chat",
+    "Hangouts_Audio",
+    "Hangouts_Chat"
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "total_files": 14,
+  "binary_accuracy_percent": 92.86,
+  "binary_f1": 0.9412,
+  "binary_confusion_matrix": [
+    [
+      5,
+      0
+    ],
+    [
+      1,
+      8
+    ]
+  ],
+  "app_labeled_count": 4,
+  "app_accuracy_percent": 75.0,
+  "app_macro_f1": 0.4286,
+  "per_file_results": [
+    {
+      "file": "vpn_video1_pcap.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "DUAL_TIER_VPN",
+      "tier2_vpn_prob_pct": 75.1,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": "Youtube",
+      "pred_app": "Youtube",
+      "app_softmax_conf_pct": 78.76,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (25.2s) < 60s InceptionTime window; remaining 34.8s zero-padded."
+    },
+    {
+      "file": "vpn_traffic.pcap.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 43.9,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Whatsapp_files",
+      "app_softmax_conf_pct": 88.12,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (49.4s) < 60s InceptionTime window; remaining 10.6s zero-padded."
+    },
+    {
+      "file": "video_non_vpn.pcap",
+      "gt_vpn": "Non_VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 32.4,
+      "ml_vpn_softmax_pct": 0.12,
+      "gt_app": "Youtube",
+      "pred_app": "Youtube",
+      "app_softmax_conf_pct": 94.28,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (20.3s) < 60s InceptionTime window; remaining 39.7s zero-padded."
+    },
+    {
+      "file": "normal_traffic.pcap.pcapng",
+      "gt_vpn": "Non_VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 25.6,
+      "ml_vpn_softmax_pct": 0.01,
+      "gt_app": null,
+      "pred_app": "Telegram_chat",
+      "app_softmax_conf_pct": 90.58,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (41.6s) < 60s InceptionTime window; remaining 18.4s zero-padded."
+    },
+    {
+      "file": "OpenVPN_TCP_tls-auth.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 33.7,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Telegram_chat",
+      "app_softmax_conf_pct": 91.66,
+      "window_count": 6,
+      "short_warning": null
+    },
+    {
+      "file": "OpenVPN_UDP_tls-auth.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 48.6,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Telegram_chat",
+      "app_softmax_conf_pct": 83.89,
+      "window_count": 3,
+      "short_warning": null
+    },
+    {
+      "file": "ikev2_s2s_ipsec_vpn_aes_gcm.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 51.7,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Unclassified (Flow Duration < 60s)",
+      "app_softmax_conf_pct": 0.0,
+      "window_count": 0,
+      "short_warning": "Capture flow duration (0.0s) < 60s InceptionTime window; remaining 60.0s zero-padded."
+    },
+    {
+      "file": "nat-t-ipsec-vpn.pcapng",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 30.1,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Unclassified (Flow Duration < 60s)",
+      "app_softmax_conf_pct": 0.0,
+      "window_count": 0,
+      "short_warning": "Capture flow duration (0.0s) < 60s InceptionTime window; remaining 60.0s zero-padded."
+    },
+    {
+      "file": "wireguard-ping-tcp.pcap",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 42.3,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": null,
+      "pred_app": "Telegram_chat",
+      "app_softmax_conf_pct": 91.34,
+      "window_count": 82,
+      "short_warning": null
+    },
+    {
+      "file": "youtube_eth0.pcap",
+      "gt_vpn": "VPN",
+      "pred_vpn": "VPN",
+      "execution_path": "TIER1_RULE_VPN",
+      "tier2_vpn_prob_pct": 24.8,
+      "ml_vpn_softmax_pct": null,
+      "gt_app": "Youtube",
+      "pred_app": "Dropbox",
+      "app_softmax_conf_pct": 78.65,
+      "window_count": 96,
+      "short_warning": null
+    },
+    {
+      "file": "vpn_youtube_A.pcap",
+      "gt_vpn": "VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 50.0,
+      "ml_vpn_softmax_pct": 0.24,
+      "gt_app": "Youtube",
+      "pred_app": "Youtube",
+      "app_softmax_conf_pct": 99.92,
+      "window_count": 259,
+      "short_warning": null
+    },
+    {
+      "file": "testing_non-vpn.pcapng",
+      "gt_vpn": "Non_VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 13.7,
+      "ml_vpn_softmax_pct": 34.84,
+      "gt_app": null,
+      "pred_app": "Whatsapp_chat",
+      "app_softmax_conf_pct": 95.52,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (40.7s) < 60s InceptionTime window; remaining 19.3s zero-padded."
+    },
+    {
+      "file": "quic-tls-handshake.pcapng",
+      "gt_vpn": "Non_VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 68.0,
+      "ml_vpn_softmax_pct": 0.0,
+      "gt_app": null,
+      "pred_app": "Unclassified (Flow Duration < 60s)",
+      "app_softmax_conf_pct": 0.0,
+      "window_count": 0,
+      "short_warning": "Capture flow duration (0.0s) < 60s InceptionTime window; remaining 60.0s zero-padded."
+    },
+    {
+      "file": "Gmail.pcap",
+      "gt_vpn": "Non_VPN",
+      "pred_vpn": "NON_VPN",
+      "execution_path": "ML_TIME_SERIES_EVALUATION",
+      "tier2_vpn_prob_pct": 58.3,
+      "ml_vpn_softmax_pct": 0.0,
+      "gt_app": null,
+      "pred_app": "Telegram_chat",
+      "app_softmax_conf_pct": 93.19,
+      "window_count": 1,
+      "short_warning": "Capture flow duration (0.0s) < 60s InceptionTime window; remaining 60.0s zero-padded."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "ensemble_accuracy": 0.46357615894039733,
+  "ensemble_macro_f1": 0.3886560050663888,
+  "ensemble_weighted_f1": 0.40938383695635594,
+  "ensemble_precision": 0.41220018396197855,
+  "ensemble_recall": 0.44247696192687735,
+  "num_models": 2,
+  "window_seconds": 60,
+  "classes": [
+    "Dropbox",
+    "Facebook",
+    "Gdrive",
+    "GoogleHangouts",
+    "GoogleMeets",
+    "Microsoft_teams",
+    "Netflix",
+    "Skype_chat",
+    "Skype_files",
+    "Skype_video",
+    "Telegram_chat",
+    "Telegram_files",
+    "Vimeo",
+    "Whatsapp_chat",
+    "Whatsapp_files",
+    "Youtube",
+    "Zoom"
+  ],
+  "individual_model_accuracies": [
+    0.4531083101901303,
+    0.44648579363383895
+  ],
+  "config": {
+    "data_path": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\data\\processed\\table3_dataset_m60.npz",
+    "output_dir": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\results\\app_enhanced",
+    "window_m": 60,
+    "num_models": 2,
+    "epochs": 12,
+    "batch_size": 256,
+    "learning_rate": 0.0015,
+    "focal_gamma": 2.0,
+    "label_smoothing": 0.1,
+    "mixup_alpha": 0.2,
+    "use_attention": true,
+    "num_blocks": 2,
+    "depth_per_block": 3,
+    "speed_invariant": true,
+    "apply_revin": false,
+    "include_nonvpn": true,
+    "tta": true,
+    "tta_augments": 3,
+    "patience": 4
+  }
+}

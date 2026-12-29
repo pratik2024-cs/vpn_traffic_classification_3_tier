@@ -1,0 +1,38 @@
+{
+  "test_accuracy": 0.28754539628284553,
+  "test_macro_f1": 0.28286719799004356,
+  "source_val_accuracy": 0.9383794274623969,
+  "source_val_f1": 0.9341171279661267,
+  "num_classes": 17,
+  "classes": [
+    "Dropbox",
+    "Facebook",
+    "Gdrive",
+    "GoogleHangouts",
+    "GoogleMeets",
+    "Microsoft_teams",
+    "Netflix",
+    "Skype_chat",
+    "Skype_files",
+    "Skype_video",
+    "Telegram_chat",
+    "Telegram_files",
+    "Vimeo",
+    "Whatsapp_chat",
+    "Whatsapp_files",
+    "Youtube",
+    "Zoom"
+  ],
+  "config": {
+    "data_path": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\data\\processed\\table3_dataset_m60.npz",
+    "output_dir": "C:\\Users\\anilh\\.gemini\\antigravity-ide\\scratch\\vpn_traffic_classification\\results\\dann_training",
+    "epochs": 10,
+    "batch_size": 256,
+    "learning_rate": 0.0015,
+    "domain_weight": 1.0,
+    "num_blocks": 2,
+    "depth_per_block": 3,
+    "include_nonvpn": true,
+    "speed_invariant": true
+  }
+}
