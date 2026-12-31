@@ -107,31 +107,26 @@ class EntropyProfiler:
                 "percentage": pct
             })
 
-        # Slide 12 Likelihood Status Mapping & Continuous Probability Calculation
+        # Probabilistic Likelihood Mapping (Entropy >= 7.00 -> Probabilistic VPN Guess; never deterministic)
         if avg_entropy < 5.00:
-            likelihood_status = "Highly Likely NON-VPN"
-            accuracy_str = "99.9%"
-            base_prob = 0.01
+            likelihood_status = "Probabilistic Guess: Likely NON-VPN (Low Entropy < 5.0)"
+            accuracy_str = "Probabilistic (Non-Deterministic)"
+            base_prob = 0.05
             base_verdict = "NON_VPN"
-        elif 5.00 <= avg_entropy < 6.00:
-            likelihood_status = "Highly Likely NON-VPN"
-            accuracy_str = "99.9%"
-            base_prob = round(0.01 + ((avg_entropy - 5.0) / 1.0) * 0.09, 3)
+        elif 5.00 <= avg_entropy < 7.00:
+            likelihood_status = "Probabilistic Guess: Likely NON-VPN (Entropy < 7.0)"
+            accuracy_str = "Probabilistic (Non-Deterministic)"
+            base_prob = round(0.10 + ((avg_entropy - 5.0) / 2.0) * 0.35, 3)
             base_verdict = "NON_VPN"
-        elif 6.00 <= avg_entropy < 7.20:
-            likelihood_status = "Likely NON-VPN"
-            accuracy_str = "99.9%"
-            base_prob = round(0.10 + ((avg_entropy - 6.0) / 1.2) * 0.35, 3)
-            base_verdict = "NON_VPN"
-        elif 7.20 <= avg_entropy < 7.90:
-            likelihood_status = "Likely VPN"
-            accuracy_str = "94.0% – 98.0%"
-            base_prob = round(0.65 + ((avg_entropy - 7.20) / 0.70) * 0.23, 3)
+        elif 7.00 <= avg_entropy < 7.90:
+            likelihood_status = "Probabilistic Guess: Likely VPN (Entropy >= 7.0)"
+            accuracy_str = "Probabilistic (Non-Deterministic)"
+            base_prob = round(0.65 + ((avg_entropy - 7.00) / 0.90) * 0.23, 3)
             base_verdict = "VPN"
         else:
-            likelihood_status = "Highly Likely VPN"
-            accuracy_str = "94.0% – 98.0%"
-            base_prob = round(min(0.98, 0.88 + ((avg_entropy - 7.90) / 0.10) * 0.10), 3)
+            likelihood_status = "Probabilistic Guess: Highly Likely VPN (Entropy >= 7.9)"
+            accuracy_str = "Probabilistic (Non-Deterministic)"
+            base_prob = round(min(0.95, 0.88 + ((avg_entropy - 7.90) / 0.10) * 0.07), 3)
             base_verdict = "VPN"
 
         # Apply Compound Heuristic Guard against Encrypted Video Streams (Loophole #2):
@@ -141,22 +136,45 @@ class EntropyProfiler:
 
         if base_verdict == "VPN":
             if top1_pct >= 50.0:
-                final_prob = min(0.99, round(base_prob + 0.05, 3))
+                final_prob = min(0.95, round(base_prob + 0.05, 3))
                 final_verdict = "VPN"
-                override_note = f"High entropy ({avg_entropy}) confirmed by strong MTU concentration ({top1_pct}% at {top1_size}B, Prob: {final_prob*100:.1f}%)."
+                override_note = (
+                    f"Probabilistic VPN Guess: High entropy ({avg_entropy} >= 7.0) supported by packet-size "
+                    f"concentration ({top1_pct}% at {top1_size}B; Prob: {final_prob*100:.1f}%, non-deterministic)."
+                )
             elif avg_entropy >= 7.90 and top1_pct >= 40.0:
-                final_prob = min(0.98, round(base_prob + 0.03, 3))
+                final_prob = min(0.95, round(base_prob + 0.03, 3))
                 final_verdict = "VPN"
-                override_note = f"Extremely high entropy ({avg_entropy}) with moderate concentration ({top1_pct}%, Prob: {final_prob*100:.1f}%)."
+                override_note = (
+                    f"Probabilistic VPN Guess: Very high entropy ({avg_entropy} >= 7.9) with moderate "
+                    f"concentration ({top1_pct}%; Prob: {final_prob*100:.1f}%, non-deterministic)."
+                )
             elif unique_sizes > 50 and top1_pct < 40.0:
                 # Loophole #2 safeguard triggered!
-                final_prob = round(base_prob * 0.35, 3)
+                final_prob = round(base_prob * 0.45, 3)
                 final_verdict = "NON_VPN"
-                override_note = f"Protected Video Stream: High entropy ({avg_entropy}) but high size diversity ({unique_sizes} sizes, top={top1_pct}%). Calibrated down (Prob: {final_prob*100:.1f}%)."
+                override_note = (
+                    f"Probabilistic Encrypted Video Guard: Entropy ({avg_entropy} >= 7.0) with high size "
+                    f"diversity ({unique_sizes} unique sizes, top={top1_pct}%); calibrated down to "
+                    f"{final_prob*100:.1f}% (probabilistic guess)."
+                )
+            else:
+                override_note = (
+                    f"Probabilistic VPN Guess: Payload entropy ({avg_entropy} >= 7.0 bits/byte) suggests encrypted "
+                    f"tunnel likelihood ({final_prob*100:.1f}%, requires ML confirmation)."
+                )
         else:
             if top1_pct >= 60.0:
                 final_prob = min(0.55, round(base_prob + 0.15, 3))
-                override_note = f"Moderate entropy ({avg_entropy}) with fixed frame concentration ({top1_pct}% at {top1_size}B)."
+                override_note = (
+                    f"Probabilistic Guess: Entropy ({avg_entropy} < 7.0) with fixed frame concentration "
+                    f"({top1_pct}% at {top1_size}B; Prob: {final_prob*100:.1f}%, non-deterministic)."
+                )
+            else:
+                override_note = (
+                    f"Probabilistic NON-VPN Guess: Entropy ({avg_entropy} < 7.0 bits/byte) suggests native or "
+                    f"mixed traffic ({final_prob*100:.1f}% VPN likelihood, non-deterministic)."
+                )
 
         return {
             "analyzed_packets": packets_with_payload,
@@ -169,8 +187,11 @@ class EntropyProfiler:
             "detection_accuracy": accuracy_str,
             "vpn_probability": final_prob,
             "vpn_probability_pct": round(final_prob * 100.0, 1),
-            "guarantee_status": "PROBABILISTIC_INDICATOR (Shannon information density, non-guarantee)",
+            "guarantee_status": "PROBABILISTIC_GUESS (Entropy >= 7.0 heuristic; never deterministic)",
             "verdict": final_verdict,
             "override_note": override_note,
-            "reason": f"Payload Entropy = {avg_entropy} bits/byte ({likelihood_status}, VPN Prob: {final_prob*100:.1f}%). Top size {top1_size}B represents {top1_pct}% of traffic."
+            "reason": (
+                f"Payload Entropy = {avg_entropy} bits/byte ({likelihood_status}, VPN Prob: {final_prob*100:.1f}%). "
+                f"Top size {top1_size}B covers {top1_pct}% of packets. {override_note}"
+            )
         }

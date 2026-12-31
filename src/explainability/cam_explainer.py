@@ -1,3 +1,4 @@
+# This is Rule based + Heularstic model checkout
 """
 Explainable AI (XAI) Class Activation Mapping (1D-CAM) Module
 Location: src/explainability/cam_explainer.py
@@ -19,6 +20,53 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 from typing import Dict, List, Tuple, Any, Optional
+
+
+TABLE3_FEATURE_DESCRIPTIONS: Dict[str, str] = {
+    "mu_dt_all": "Mean consecutive inter-packet time-delta ratio (all packets)",
+    "std_dt_all": "Variability of inter-packet time-delta ratios (all packets)",
+    "mu_dt_out": "Mean outgoing upload inter-packet time-delta ratio",
+    "std_dt_out": "Variability of outgoing upload inter-packet timing",
+    "mu_dt_in": "Mean incoming download inter-packet time-delta ratio",
+    "std_dt_in": "Variability of incoming download inter-packet timing",
+    "mag_dt": "2D vector magnitude of incoming vs outgoing timing means",
+    "radius_dt": "2D vector radius of incoming vs outgoing timing variability",
+    "cov_dt": "Directional covariance between incoming and outgoing timing",
+    "corr_dt": "Directional correlation between incoming and outgoing timing",
+    "mu_sz_all": "Mean consecutive packet-size ratio (all packets)",
+    "std_sz_all": "Variability of consecutive packet-size ratios (all packets)",
+    "mu_sz_out": "Mean outgoing upload packet-size ratio",
+    "std_sz_out": "Variability of outgoing upload packet sizes",
+    "fw_250_pkts": "Outgoing packets in 0-250 byte range (control/ACK/small msg)",
+    "fw_500_pkts": "Outgoing packets in 250-500 byte range",
+    "fw_750_pkts": "Outgoing packets in 500-750 byte range",
+    "fw_1000_pkts": "Outgoing packets in 750-1000 byte range",
+    "fw_1250_pkts": "Outgoing packets in 1000-1250 byte range",
+    "fw_1500_pkts": "Outgoing packets in 1250-1500 byte MTU range",
+    "mu_sz_in": "Mean incoming download packet-size ratio",
+    "std_sz_in": "Variability of incoming download packet sizes",
+    "bw_250_pkts": "Incoming packets in 0-250 byte range (ACKs/small replies)",
+    "bw_500_pkts": "Incoming packets in 250-500 byte range",
+    "bw_750_pkts": "Incoming packets in 500-750 byte range",
+    "bw_1000_pkts": "Incoming packets in 750-1000 byte range",
+    "bw_1250_pkts": "Incoming packets in 1000-1250 byte range",
+    "bw_1500_pkts": "Incoming packets in 1250-1500 byte MTU burst range",
+    "mag_sz": "2D magnitude of incoming vs outgoing packet-size means",
+    "radius_sz": "2D radius of incoming vs outgoing packet-size variability",
+    "cov_sz": "Directional covariance between incoming and outgoing packet sizes",
+    "corr_sz": "Directional correlation between incoming and outgoing packet sizes",
+    "mu_cum_all": "Mean cumulative byte-growth ratio (all packets)",
+    "std_cum_all": "Variability of cumulative byte growth (all packets)",
+    "mu_cum_out": "Mean outgoing cumulative byte-growth ratio",
+    "std_cum_out": "Variability of outgoing cumulative byte growth",
+    "mu_cum_in": "Mean incoming cumulative byte-growth ratio",
+    "std_cum_in": "Variability of incoming cumulative byte growth",
+    "mag_cum": "2D magnitude of incoming vs outgoing cumulative volume means",
+    "radius_cum": "2D radius of incoming vs outgoing cumulative volume spread",
+    "cov_cum": "Directional covariance of cumulative upload/download volume",
+    "corr_cum": "Directional correlation of cumulative upload/download volume",
+    "total_frame_len": "Total bytes per second (or average bytes/packet if speed-invariant)",
+}
 
 
 class InceptionTimeExplainer:

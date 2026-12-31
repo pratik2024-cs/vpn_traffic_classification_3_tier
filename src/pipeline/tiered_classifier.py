@@ -866,26 +866,44 @@ class TieredClassifier:
         ack_eval = self.ack_analyzer.analyze_openvpn_ack_behavior(packets)
         mtu_eval = self.ack_analyzer.analyze_mtu_clamping(packets)
 
-        # Deterministic Rules: Exclusive IANA Port & USENIX '22 Opcode State Machine
+        # Deterministic Rule Proof (100% accuracy) requires BOTH:
+        #   1. Exclusive default VPN port match (identifies which VPN type), AND
+        #   2. Matching protocol-specific Handshake / Opcode verification for that VPN type.
         t1_matched = False
         t1_service = None
         t1_confidence = "NONE"
         t1_reasons = []
 
-        if opcode_eval["matched"]:
-            t1_matched = True
-            t1_service = opcode_eval["service"]
-            t1_confidence = "HIGH"
-            t1_reasons.append(f"Opcode Match: {opcode_eval['reason']}")
+        port_is_excl = bool(port_eval.get("matched") and port_eval.get("is_exclusive", False))
+        port_svc = str(port_eval.get("service") or "")
+        hs_type = handshake_eval.get("handshake_type")
+        op_matched = bool(opcode_eval.get("matched"))
+        op_svc = str(opcode_eval.get("service") or "")
 
-        if port_eval["matched"] and port_eval.get("is_exclusive", False):
-            t1_matched = True
-            if not t1_service:
-                t1_service = port_eval["service"]
-            t1_confidence = "HIGH"
-            t1_reasons.append(port_eval["explanation"])
+        if port_is_excl:
+            t1_service = port_svc
+            handshake_verified_for_port = False
+            if "OpenVPN" in port_svc and (hs_type == "OPENVPN_RESET" or (op_matched and op_svc == "OpenVPN")):
+                handshake_verified_for_port = True
+            elif "WireGuard" in port_svc and (hs_type in ("WIREGUARD_INIT", "WIREGUARD_RESP") or (op_matched and op_svc == "WireGuard")):
+                handshake_verified_for_port = True
+            elif "PPTP" in port_svc and (op_matched and op_svc == "PPTP"):
+                handshake_verified_for_port = True
+            elif ("IPsec" in port_svc or "L2TP" in port_svc) and hs_type == "IPSEC_IKE":
+                handshake_verified_for_port = True
 
-        t1_verdict = "VPN" if t1_matched else ("NON_VPN" if port_eval["verdict"] == "NON_VPN" else "INCONCLUSIVE")
+            if handshake_verified_for_port:
+                t1_matched = True
+                t1_confidence = "100% (Default Port + Protocol Handshake Match)"
+                t1_reasons.append(
+                    f"100% Deterministic Proof: {port_eval['explanation']} Verified matching {port_svc} handshake/opcode ({hs_type or opcode_eval.get('reason')})."
+                )
+            else:
+                t1_reasons.append(
+                    f"Partial Signal Only: Default port matched {port_svc}, but matching {port_svc} handshake/opcode was NOT found (mid-session or unverified). Cannot claim 100% accuracy; routing to Tier 2 probabilistic heuristics & InceptionTime Binary ML."
+                )
+
+        t1_verdict = "VPN" if t1_matched else "INCONCLUSIVE"
 
         if verbose:
             print(f"  -> Port Check: Port {port_eval['matched_port']}/{proto} ({port_eval['service']}) -> {port_eval['verdict']} (Exclusive: {port_eval.get('is_exclusive', False)})")
@@ -1028,29 +1046,24 @@ class TieredClassifier:
         if verbose:
             print(f"\n[STEP 4/6] Decision Routing & Explainability Synthesis...")
 
-        # CASE 1: Deterministic Protocol Rule Match (Exclusive Port / Opcode Alg 1)
+        # CASE 1: Deterministic Protocol Proof (BOTH Default Port AND Matching VPN Handshake Verified -> 100%)
         if tier1_is_vpn:
             final_verdict = "VPN"
-            if tier2_high_prob:
-                execution_path = "DUAL_TIER_VPN"
-                explainability_narrative.append(
-                    f"[DUAL-TIER CONFIRMED VPN] Deterministic protocol rule corroborated by high heuristic probability ({aggregate_prob_pct}%)."
-                )
-            else:
-                execution_path = "TIER1_RULE_VPN"
-                explainability_narrative.append(
-                    f"[TIER 1 RULE-BASED VPN] Deterministic detection via RFC/IANA protocol specification."
-                )
-
+            execution_path = "DUAL_TIER_VPN" if tier2_high_prob else "TIER1_RULE_VPN"
             explainability_narrative.append(
-                f"• Tier 1 Evidence: {t1_service} identified. Rationale: {'; '.join(t1_reasons)}."
+                f"[{execution_path} — 100% DETERMINISTIC PROOF] Default VPN port AND matching {t1_service} handshake/opcode both matched."
             )
+            explainability_narrative.append(f"• Tier 1 Proof (100% certainty): {'; '.join(t1_reasons)}")
             explainability_narrative.append(
-                f"• Tier 2 Heuristic Note: Probabilistic score is {aggregate_prob_pct}% ({t2_likelihood_status}). Note: Handshake, ACK, and Entropy heuristics provide probabilistic indicators (non-guarantee) and do not override deterministic protocol rules."
+                f"• Tier 2 Probabilistic Context (Non-Deterministic): Entropy H={entropy_eval['avg_payload_entropy']} bits/byte "
+                f"({entropy_eval.get('likelihood_status', 'Probabilistic Guess')}); Aggregate Heuristic Probability = {aggregate_prob_pct}% ({t2_likelihood_status})."
             )
             if verbose:
-                print(f"  -> Path: {execution_path} (Deterministic Rule Matched: {t1_service})")
-                print(f"  -> Action: Routing directly to InceptionTime for inner Application Detection...")
+                print(f"  -> Path: {execution_path} (100% Deterministic: {t1_service} Port + Handshake Match)")
+                print(f"  -> Action: Binary VPN proven 100% by protocol rules (no ML Binary features used). Routing to InceptionTime Application Detection...")
+
+            # Binary detection is proven deterministically at 100%; do not emit ML binary raw features
+            ml_binary_result = None
             app_result = self._run_ml_application_detection(str(pcap_file), out_path, suite, ground_truth_app=gt_app, target_port=detected_vpn_port)
 
         # CASE 2: No Deterministic Rule Match -> DO NOT JUMP TO CONCLUSION!
@@ -1058,8 +1071,15 @@ class TieredClassifier:
         # Must evaluate via InceptionTime Deep Learning Time-Series Model (43 Table III features)!
         else:
             execution_path = "ML_TIME_SERIES_EVALUATION"
+            if port_is_excl:
+                t1_gap_note = (
+                    f"Port {port_eval.get('matched_port')}/{proto} matched {port_svc}, "
+                    f"but lacked a matching {port_svc} handshake/opcode for 100% Tier 1 proof"
+                )
+            else:
+                t1_gap_note = f"Port {dport}/{proto} is shared/unmapped"
             explainability_narrative.append(
-                f"[ML TIME-SERIES EVALUATION] No deterministic protocol rule matched (Port {dport}/{proto} is shared/unmapped)."
+                f"[ML TIME-SERIES EVALUATION] No deterministic Tier 1 rule proof ({t1_gap_note})."
             )
             explainability_narrative.append(
                 f"• Tier 2 Probabilistic Heuristics: Yielded {aggregate_prob_pct}% VPN likelihood ({t2_likelihood_status}). As heuristics do not guarantee traffic status, traffic is evaluated via InceptionTime Deep Learning."

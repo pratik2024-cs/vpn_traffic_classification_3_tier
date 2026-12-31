@@ -126,7 +126,7 @@ class TestTier2Heuristics(unittest.TestCase):
         self.assertGreaterEqual(h, 7.7)
 
     def test_entropy_profiling_probabilities(self):
-        # High Entropy VPN traffic
+        # High Entropy (>= 7.0) -> Probabilistic VPN Guess (non-deterministic)
         np.random.seed(42)
         vpn_pkts = []
         for _ in range(100):
@@ -136,9 +136,19 @@ class TestTier2Heuristics(unittest.TestCase):
                 "proto": "UDP"
             })
         res_vpn = self.entropy_profiler.profile_packets(vpn_pkts)
-        self.assertGreaterEqual(res_vpn["avg_payload_entropy"], 7.5)
-        self.assertGreaterEqual(res_vpn["vpn_probability"], 0.80)
+        self.assertGreaterEqual(res_vpn["avg_payload_entropy"], 7.0)
+        self.assertGreaterEqual(res_vpn["vpn_probability"], 0.70)
         self.assertEqual(res_vpn["verdict"], "VPN")
+        self.assertEqual(res_vpn.get("guarantee_status"), "PROBABILISTIC_GUESS (Entropy >= 7.0 heuristic; never deterministic)")
+        self.assertIn("Probabilistic", res_vpn["likelihood_status"])
+
+        # Boundary check: 7.00 <= H < 7.50 must still be classified as Probabilistic Guess: Likely VPN
+        res_boundary = self.entropy_profiler.profile_packets([
+            {"packet_len": 1200, "payload": bytes(range(135)) * 8, "proto": "UDP"}
+        ])
+        self.assertGreaterEqual(res_boundary["avg_payload_entropy"], 7.0)
+        self.assertEqual(res_boundary["verdict"], "VPN")
+        self.assertIn("Probabilistic", res_boundary["likelihood_status"])
 
         # Low Entropy Plaintext traffic
         plain_pkts = []
@@ -209,22 +219,88 @@ class TestInceptionTimeModel(unittest.TestCase):
 
 
 class TestTieredClassifierIntegration(unittest.TestCase):
-    """End-to-end integration tests on actual PCAP captures."""
+    """End-to-end integration tests on actual PCAP captures & Tier 1/2/3 routing."""
 
     @classmethod
     def setUpClass(cls):
-        cls.classifier = TieredClassifier()
-        cls.wireguard_pcap = r"C:\Users\anilh\project\entropy_calcuation_pcap\vpn_video1_pcap.pcapng"
+        cls.classifier = TieredClassifier(enable_llm=False)
+        cls.vpn_traffic_pcap = r"C:\Users\anilh\project\entropy_calcuation_pcap\vpn_traffic.pcap.pcapng"
+        cls.wireguard_mid_pcap = r"C:\Users\anilh\project\entropy_calcuation_pcap\vpn_video1_pcap.pcapng"
         cls.nonvpn_pcap = r"C:\Users\anilh\project\entropy_calcuation_pcap\video_non_vpn.pcap"
 
-    def test_wireguard_classification(self):
-        if not Path(self.wireguard_pcap).exists():
-            self.skipTest("WireGuard test PCAP not present.")
-        res = self.classifier.classify_pcap(self.wireguard_pcap, verbose=False)
+    def test_wireguard_port_without_handshake_routes_to_ml(self):
+        """Port 51820 without a WireGuard handshake must NOT give 100% Tier 1 proof; it routes to InceptionTime."""
+        if not Path(self.vpn_traffic_pcap).exists():
+            self.skipTest("vpn_traffic.pcap.pcapng not present.")
+
+        res = self.classifier.classify_pcap(
+            self.vpn_traffic_pcap, ground_truth_vpn="VPN", ground_truth_app="Youtube", verbose=False
+        )
+        self.assertEqual(res["tier1_rule_based"]["verdict"], "INCONCLUSIVE")
+        self.assertEqual(res["execution_path"], "ML_TIME_SERIES_EVALUATION")
         self.assertEqual(res["final_verdict"], "VPN")
+        self.assertIsNotNone(res["ml_binary_evaluation"])
+        self.assertEqual(len(res["ml_binary_evaluation"]["top_features"]), 5)
         self.assertEqual(res["application_detected"], "Youtube")
-        self.assertGreaterEqual(res["application_confidence"], 12.0)
-        self.assertIsNotNone(res["application_evaluation"].get("short_capture_warning"))
+        self.assertEqual(len(res["application_evaluation"]["top_features"]), 5)
+
+        payload = self.classifier.llm_explainer.build_llm_input_payload(res)
+        self.assertEqual(payload["binary_source"], "INCEPTIONTIME_TIME_SERIES_MODEL")
+        self.assertEqual(len(payload["binary_detection"]["top5_features"]), 5)
+        self.assertIn("Probabilistic", payload["entropy_probabilistic_context"]["likelihood_status"])
+
+        if Path(self.wireguard_mid_pcap).exists():
+            res_mid = self.classifier.classify_pcap(self.wireguard_mid_pcap, verbose=False)
+            self.assertEqual(res_mid["tier1_rule_based"]["verdict"], "INCONCLUSIVE")
+            self.assertEqual(res_mid["execution_path"], "ML_TIME_SERIES_EVALUATION")
+            self.assertEqual(res_mid["application_detected"], "Youtube")
+
+    def test_tier1_port_plus_matching_handshake_gives_100pct_proof(self):
+        """Both default port AND its matching VPN handshake/opcode give 100% proof and bypass ML Binary."""
+        import tempfile
+        import dpkt
+        import socket
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pcap_path = Path(tmpdir) / "synth_wireguard_handshake.pcap"
+            with open(pcap_path, "wb") as f:
+                writer = dpkt.pcap.Writer(f)
+                wg_init = b"\x01\x00\x00\x00" + b"\xab" * 144
+                wg_resp = b"\x02\x00\x00\x00" + b"\xcd" * 88
+                for i in range(8):
+                    is_client = (i % 4 != 1)
+                    payload = wg_init if is_client else wg_resp
+                    sport, dport = (51234, 51820) if is_client else (51820, 51234)
+                    udp = dpkt.udp.UDP(sport=sport, dport=dport, data=payload)
+                    udp.ulen = len(udp)
+                    ip = dpkt.ip.IP(
+                        src=socket.inet_aton("10.0.0.2" if is_client else "198.51.100.1"),
+                        dst=socket.inet_aton("198.51.100.1" if is_client else "10.0.0.2"),
+                        p=dpkt.ip.IP_PROTO_UDP,
+                        data=udp,
+                    )
+                    eth = dpkt.ethernet.Ethernet(
+                        src=b"\x00\x11\x22\x33\x44\x55",
+                        dst=b"\x66\x77\x88\x99\xaa\xbb",
+                        type=dpkt.ethernet.ETH_TYPE_IP,
+                        data=ip,
+                    )
+                    writer.writepkt(bytes(eth), ts=1700000000.0 + i * 0.5)
+
+            res = self.classifier.classify_pcap(
+                str(pcap_path), output_dir=tmpdir, ground_truth_vpn="VPN", verbose=False
+            )
+            self.assertEqual(res["tier1_rule_based"]["verdict"], "VPN")
+            self.assertEqual(res["final_verdict"], "VPN")
+            self.assertIn(res["execution_path"], ("TIER1_RULE_VPN", "DUAL_TIER_VPN"))
+            self.assertEqual(res["overall_metrics"]["accuracy"], 100.0)
+            self.assertIsNone(res["ml_binary_evaluation"])
+
+            payload = self.classifier.llm_explainer.build_llm_input_payload(res)
+            self.assertEqual(payload["binary_source"], "TIER1_PORT_AND_HANDSHAKE_PROOF")
+            self.assertEqual(payload["binary_detection"]["accuracy"], "100.0%")
+            self.assertEqual(payload["binary_detection"]["top5_features"], [])
+            self.assertEqual(len(payload["application_detection"]["top5_features"]), 5)
 
     def test_nonvpn_classification_no_premature_conclusion(self):
         if not Path(self.nonvpn_pcap).exists():
@@ -232,6 +308,8 @@ class TestTieredClassifierIntegration(unittest.TestCase):
         res = self.classifier.classify_pcap(self.nonvpn_pcap, verbose=False)
         self.assertEqual(res["final_verdict"], "NON_VPN")
         self.assertEqual(res["execution_path"], "ML_TIME_SERIES_EVALUATION")
+        self.assertIsNotNone(res["ml_binary_evaluation"])
+        self.assertEqual(len(res["ml_binary_evaluation"]["top_features"]), 5)
         self.assertEqual(res["application_detected"], "Youtube")
         self.assertIn("ood_detected", res["application_evaluation"])
         # Ensure Tier 2 provided probabilistic score without jumping to conclusion
